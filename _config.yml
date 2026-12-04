@@ -133,6 +133,8 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - vendor
+  - AGENTS.md
+  - .agents
 keep_files:
   - CNAME
   - .nojekyll
