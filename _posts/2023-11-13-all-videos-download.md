@@ -1,5 +1,6 @@
 ---
-layout: distill
+layout: article
+categories: downloads
 title: Meeting Recordings and Animations
 date: 2023-11-13
 description: download video recordings and animations from my past talks

@@ -3,6 +3,8 @@ layout: page
 permalink: /media/
 title: MEDIA COVERAGE
 navititle: media
+nav_order: 2
+media_items: true
 description:
 nav: true
 ---

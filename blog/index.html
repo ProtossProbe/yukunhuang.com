@@ -1,0 +1,20 @@
+---
+layout: default
+title: blog
+permalink: /blog/
+navititle: blog
+nav: true
+nav_order: 3
+---
+{%- assign blog_posts = site.categories.blog | default: empty -%}
+<div class="container container--text">
+  <header class="page-header">
+    <p class="kicker fade-up">notes &amp; writing</p>
+    <h1 class="page-title fade-up d1">Blog</h1>
+    <div class="ecliptic" aria-hidden="true"></div>
+  </header>
+
+  <div class="settle">
+    {% include post_list.html posts=blog_posts %}
+  </div>
+</div>

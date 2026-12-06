@@ -1,0 +1,169 @@
+/* =============================================================================
+   Page-specific styles: media coverage, downloads, 404
+   ============================================================================= */
+
+/* ---- Media coverage ---- */
+
+.page--media .prose h3 {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 2.6em 0 0.4em;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: var(--text-faint);
+}
+
+.page--media .prose h3::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--line-strong), transparent);
+}
+
+.page--media .prose > h3:first-child {
+  margin-top: 0;
+}
+
+.page--media .prose h5 {
+  margin: 0.8em 0 0.9em;
+  font-size: 1.45rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.page--media .prose h5 strong {
+  font-weight: inherit;
+}
+
+.page--media .prose hr {
+  margin: 2.6em 0 0;
+  opacity: 0;
+  height: 0;
+}
+
+.page--media .prose figure {
+  margin: 0 0 1.2em;
+}
+
+.page--media .prose figure img,
+.page--media .prose iframe {
+  width: 100%;
+  max-width: 640px;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.media-item {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr) auto;
+  gap: 4px 18px;
+  align-items: baseline;
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.97rem;
+  line-height: 1.5;
+}
+
+.media-outlet {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--warm);
+}
+
+.media-link a {
+  color: var(--text) !important;
+}
+
+.media-link a:hover {
+  color: var(--accent) !important;
+}
+
+.media-date {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-faint);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .media-item {
+    grid-template-columns: 1fr auto;
+  }
+
+  .media-link {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+/* ---- Video / file download lists inside posts ---- */
+
+.prose a[href$=".mp4"],
+.prose a[href$=".mov"],
+.prose a[href$=".csv"],
+.prose a[href$=".tar.gz"],
+.prose a[href$=".pdf"] {
+  white-space: normal;
+}
+
+.prose li > a[href$=".mp4"]:only-child,
+.prose li > a[href$=".mov"]:only-child {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  color: var(--text) !important;
+  background-image: none !important;
+  transition: border-color var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+
+.prose li > a[href$=".mp4"]:only-child::before,
+.prose li > a[href$=".mov"]:only-child::before {
+  content: "";
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--accent-soft)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 7.5v9l7-4.5z' fill='%236b7a99'/%3E%3C/svg%3E")
+    center / 18px no-repeat;
+}
+
+.prose li > a[href$=".mp4"]:only-child::after,
+.prose li > a[href$=".mov"]:only-child::after {
+  content: "MP4";
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-faint);
+}
+
+.prose li > a[href$=".mov"]:only-child::after {
+  content: "MOV";
+}
+
+.prose li > a[href$=".mp4"]:only-child:hover,
+.prose li > a[href$=".mov"]:only-child:hover {
+  border-color: var(--accent);
+  transform: translateX(3px);
+}
+
+.prose ul:has(> li > a[href$=".mp4"]:only-child) {
+  list-style: none;
+  padding-left: 0;
+}
+
+/* ---- 404 ---- */
+
+.page--page-not-found .prose {
+  color: var(--text-muted);
+}

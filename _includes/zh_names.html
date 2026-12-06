@@ -1,0 +1,71 @@
+{%- comment -%}
+  Compact, expandable name tables for the Chinese nomenclature post.
+  Data: _data/zh_names.yml. Each row is a <details>: the summary is one dense
+  line (object · 中文名 · status · gloss); opening it shows the full note.
+{%- endcomment -%}
+{%- assign D = site.data.zh_names -%}
+{%- assign S = D.statuses -%}
+
+<div class="zn-toolbar" data-zn-toolbar>
+  <label class="zn-search">
+    {% include icon.html name="search" %}
+    <span class="sr-only">筛选天体</span>
+    <input type="search" placeholder="筛选：赛德娜、Arrokoth、试用…" autocomplete="off" data-zn-filter>
+  </label>
+  <button type="button" class="pill" data-zn-expand aria-pressed="false">展开全部注释</button>
+</div>
+
+<ul class="zn-legend" aria-label="状态图例">
+  {%- for s in S %}
+  <li><span class="zn-badge zn-badge--{{ s[0] }}">{{ s[1].label }}</span> {{ s[1].desc }}</li>
+  {%- endfor %}
+</ul>
+
+{%- for sec in D.sections %}
+<section class="zn-section">
+<h2 id="{{ sec.id }}">{{ sec.title }}</h2>
+{%- if sec.intro %}<p class="zn-intro">{{ sec.intro }}</p>{% endif %}
+
+{%- if sec.terms %}
+<div class="zn-terms">
+  {%- for t in sec.terms %}
+  <div class="zn-term">
+    <span class="zn-term-en">{{ t.en }}</span>
+    <span class="zn-term-zh">{% if t.src %}<a href="{{ t.src }}">{{ t.zh }}</a>{% else %}{{ t.zh }}{% endif %}{% if t.alt %} <small>/ {{ t.alt }}</small>{% endif %}</span>
+    <span class="zn-badge zn-badge--{{ t.status }}">{{ S[t.status].label }}</span>
+  </div>
+  {%- endfor %}
+</div>
+{%- endif %}
+
+{%- for grp in sec.groups %}
+{%- if grp.title %}<h3 id="{{ grp.id }}" class="zn-group-title">{{ grp.title }}</h3>{% endif %}
+<div class="zn-table" role="list">
+  <div class="zn-head" aria-hidden="true">
+    <span>天体 Object</span><span>中文名</span><span>状态</span><span>释义</span>
+  </div>
+  {%- for o in grp.items %}
+  <details class="zn-row" role="listitem" id="{{ o.en | slugify: 'latin' }}">
+    <summary>
+      <span class="zn-obj">
+        {%- if o.wiki %}<a href="{{ o.wiki }}" class="zn-en">{{ o.en }}</a>{% else %}<span class="zn-en">{{ o.en }}</span>{% endif %}
+        {%- if o.des %}<span class="zn-des">{% if o.num %}{{ o.num }} · {% endif %}{{ o.des }}</span>{% elsif o.num %}<span class="zn-des">{{ o.num }}</span>{% endif -%}
+      </span>
+      <span class="zn-zh{% if o.status == 'none' %} zn-zh--none{% endif %}">
+        {%- if o.src %}<a href="{{ o.src }}">{{ o.zh }}</a>{% else %}{{ o.zh }}{% endif %}
+        {%- if o.pinyin %}<span class="zn-py">{{ o.pinyin }}</span>{% endif -%}
+        {%- if o.alt %}<span class="zn-alt">{{ o.alt }}</span>{% endif -%}
+      </span>
+      <span class="zn-status"><span class="zn-badge zn-badge--{{ o.status }}">{{ S[o.status].label }}</span></span>
+      <span class="zn-gloss">{{ o.gloss }}</span>
+      <span class="zn-chev" aria-hidden="true"></span>
+    </summary>
+    <div class="zn-note">
+      {{ o.note | markdownify }}
+    </div>
+  </details>
+  {%- endfor %}
+</div>
+{%- endfor %}
+</section>
+{%- endfor %}

@@ -1,16 +1,25 @@
 ---
 layout: default
 ---
-<!-- page.html -->
-        <div class="post">
+{%- assign title_up = page.title | upcase -%}
+{%- if title_up == page.title -%}
+  {%- assign display_title = page.title | downcase | capitalize -%}
+{%- else -%}
+  {%- assign display_title = page.title -%}
+{%- endif -%}
+<div class="page container {% if page.width == 'mid' %}container--mid{% else %}container--text{% endif %} page--{{ page.navititle | default: page.title | slugify }}">
+  <header class="page-header">
+    {%- if page.kicker %}
+    <p class="kicker fade-up">{{ page.kicker }}</p>
+    {%- endif %}
+    <h1 class="page-title fade-up d1">{{ display_title }}</h1>
+    {%- if page.description %}
+    <p class="page-desc fade-up d2">{{ page.description }}</p>
+    {%- endif %}
+    <div class="ecliptic" aria-hidden="true"></div>
+  </header>
 
-          <header class="post-header">
-            <h1 class="post-title">{{ page.title }}</h1>
-            <p class="post-description">{{ page.description }}</p>
-          </header>
-
-          <article>
-            {{ content }}
-          </article>
-
-        </div>
+  <article class="prose settle">
+    {{ content }}
+  </article>
+</div>

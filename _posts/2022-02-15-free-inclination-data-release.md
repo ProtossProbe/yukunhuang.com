@@ -1,9 +1,14 @@
 ---
-layout: distill
+layout: article
+categories: downloads
 title: Free inclinations for main-belt TNOs
 date: 2022-02-17
 description: download or search the tables from our 2022 ApJS paper
-datatable: true
+permalink: /ifree/
+kind: interactive table
+wide: true
+ifree: true
+math: true
 
 authors:
     - name: Yukun Huang
@@ -27,6 +32,12 @@ toc:
 
 ---
 
+<div class="tool-actions">
+  <a class="btn btn--primary" href="{{ site.baseurl }}/download/ifree/ifree_release.csv" download>Table (.csv)</a>
+  <a class="btn" href="{{ site.baseurl }}/download/ifree/ifree.tar.gz" download>Forcing-pole grid + script (.tar.gz)</a>
+  <a class="btn" href="https://iopscience.iop.org/article/10.3847/1538-4365/ac559a">Paper: ApJS 259, 54 (2022)</a>
+</div>
+
 **Note.** Please read our [paper](https://iopscience.iop.org/article/10.3847/1538-4365/ac559a) before using the <a href="{{ site.baseurl }}/download/ifree/ifree_release.csv" target="_blank" rel="noopener noreferrer">table</a> and the <a href="{{ site.baseurl }}/download/ifree/ifree.tar.gz" target="_blank" rel="noopener noreferrer">script</a>.
 
 ## Free Inclination Table
@@ -38,56 +49,36 @@ Check out the [Table Descriptions](#table-desciptions) for details on each colum
 
 Click **<a href="{{ site.baseurl }}/download/ifree/ifree_release.csv" target="_blank" rel="noopener noreferrer">here</a>** to download the table in `.csv` format. Make sure to cite our [2022 ApJS paper](https://iopscience.iop.org/article/10.3847/1538-4365/ac559a) instead of this website if you're using the table. An example of proper citation would look like:  `Y. Huang, B. Gladman, K. Volk. ApJS 259 54 (2022)`
 
-<br />
-
-<script>
-$("body").css("display", "none");
-$("body").hide();
-</script>
-<!-- <span id="loader" class="loader">
-<span id="loader-inner" class="loader-inner">
-</span></span> -->
-<div id="table-box" class="table-box l-page">
-
-{% include_relative ifree_table.html %}
-
+<div class="tool" id="ifree-tool" data-src="{{ site.baseurl }}/download/ifree/ifree_release.csv">
+<div class="tool-bar">
+<label class="tool-search">
+<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+<span class="sr-only">Search TNOs</span>
+<input type="search" id="ifree-q" placeholder="Name, number or designation — e.g. Arrokoth, 486958, 3:2" autocomplete="off" spellcheck="false">
+<kbd>/</kbd>
+</label>
+<div class="seg" role="group" aria-label="Dynamical class">
+<button type="button" data-class="all" aria-pressed="true">All</button>
+<button type="button" data-class="classical" aria-pressed="false">Classical</button>
+<button type="button" data-class="resonant" aria-pressed="false">Resonant</button>
+<button type="button" data-class="scattering" aria-pressed="false">Scattering</button>
 </div>
-
-
-<script>
-$(document).ready(function () {
-        $('#ifree-table').DataTable( {
-        deferRender:    true,
-        scrollX: true,
-        paging: true,
-        searching: true,
-        scrollCollapse: true,
-        scroller:       true,
-        pageLength: 25,
-        columns: [
-        { title: "Full Name", data: "Name", "width": "150px",className: "dt-center"  },
-        { title: "RESO", data: "RESO", "width": "30px",className: "dt-center" },
-        { title: "Free Inclination (deg)", data: "Ifree", "width": "120px",className: "dt-center" },
-        { title: "Free Inclination Range (deg)", data: "IfreeRange", "width": "120px",className: "dt-center" },
-        { title: "a (au)", data: "a", "width": "60px",className: "dt-center" },
-        { title: "e", data: "e", "width": "50px",className: "dt-center"},
-        { title: "Inclination (deg)", data: "inc", "width": "60px",className: "dt-center"  },
-        { title: "Omega (deg)", data: "Omega", "width": "80px",className: "dt-center" },
-        { title: "omega (deg)", data: "omega", "width": "80px",className: "dt-center" },
-        { title: "M (deg)", data: "M", "width": "80px",className: "dt-center" },
-        { title: "Distance (au)", data: "dist", "width": "80px",className: "dt-center" },
-        { title: "H (mag)", data: "H", "width": "30px",className: "dt-center" },
-        { title: "Forced q (deg)", data: "qForced", "width": "60px",className: "dt-center" },
-        { title: "Forced p (deg)", data: "pForced", "width": "60px",className: "dt-center" },
-        { title: "OSSOS++", data: "OSSOS", "width": "80px",className: "dt-center" },
-        { title: "DES", data: "DES", "width": "80px",className: "dt-center" },
-        { title: "ID", data: "ID", "width": "60px",className: "dt-center" },],
-        initComplete: function () {
-            // $("#loader").hide(400);
-            $("body").fadeIn(1000);
-            }
-    });});
-</script>
+</div>
+<figure class="tool-plot">
+<canvas id="ifree-plot" aria-label="Scatter plot of free inclination against semimajor axis" role="img"></canvas>
+<div class="plot-tip" id="ifree-tip" hidden></div>
+<figcaption><span><i class="dot dot--cold"></i>classical</span><span><i class="dot dot--plutino"></i>resonant</span><span><i class="dot dot--scat"></i>scattering</span><span class="plot-hint">free inclination vs. a · hover a point, click to look it up</span></figcaption>
+</figure>
+<div class="tool-status">
+<span id="ifree-count" aria-live="polite">Loading table…</span>
+<label class="per-page">Rows <select id="ifree-per-page"><option>25</option><option>50</option><option>100</option><option value="0">All</option></select></label>
+</div>
+<div class="tool-table-wrap">
+<table class="tool-table" id="ifree-table"><thead></thead><tbody></tbody></table>
+</div>
+<nav class="tool-pager" id="ifree-pager" aria-label="Table pages"></nav>
+<noscript><p>The interactive table needs JavaScript. You can <a href="{{ site.baseurl }}/download/ifree/ifree_release.csv">download the CSV</a> directly.</p></noscript>
+</div>
 
 ## <a name="table-desciptions"></a>Table Descriptions
 

@@ -1,0 +1,114 @@
+/* =============================================================================
+   Design tokens — built from the scientific-plot palette:
+
+   YELLOW #FFE026  GOLD #D4AF37   BLUE #3390B5     LIGHT_BLUE #51B9DE
+   GREEN #77CC68   RED #E72C2C    DARK_RED #db5d4d LIGHT_YELLOW #fdecbc
+   DARK_GREEN #439e64 DARK_BLUE #5271d1 ORANGE #ffb545 PINK #f10075
+   GRAY #AEAEAE    DARK_GRAY #585858 LIGHT_GRAY #e3e3e3 BLACK #3B3B3B
+   COLORS = [BLUE, RED, GREEN, YELLOW]
+
+   Key colours (c1..c4) follow COLORS. Daylight uses the deeper variants
+   (BLUE, RED, DARK_GREEN) and night the luminous ones (LIGHT_BLUE,
+   DARK_RED, GREEN); YELLOW is shared by both modes.
+   ============================================================================= */
+
+:root {
+  --font-sans: "Nunito", ui-rounded, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    "PingFang SC", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans SC",
+    "Noto Sans JP", "Microsoft YaHei", sans-serif;
+  --font-serif: "Young Serif", "LXGW WenKai", "Iowan Old Style", "Kaiti SC", "STKaiti",
+    "Noto Serif SC", Georgia, serif;
+  --font-mono: "DM Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --serif-soft: normal;
+
+  /* palette */
+  --yellow: #FFE026;
+  --gold: #D4AF37;
+  --blue: #3390B5;
+  --light-blue: #51B9DE;
+  --green: #77CC68;
+  --red: #E72C2C;
+  --dark-red: #db5d4d;
+  --light-yellow: #fdecbc;
+  --dark-green: #439e64;
+  --dark-blue: #5271d1;
+  --orange: #ffb545;
+  --pink: #f10075;
+  --gray: #AEAEAE;
+  --dark-gray: #585858;
+  --light-gray: #e3e3e3;
+  --black: #3B3B3B;
+
+  /* ---- daylight ---- */
+  --c1: var(--blue);
+  --c2: var(--red);
+  --c3: var(--dark-green);
+  --c4: var(--yellow);
+
+  --bg: #ffffff;
+  --bg-elev: #ffffff;
+  --bg-sunken: #f5f5f5;
+  --text: var(--black);
+  --text-muted: var(--dark-gray);
+  --text-faint: #8a8a8a;
+  --line: var(--light-gray);
+  --line-strong: #cdcdcd;
+
+  --accent: var(--c1);
+  --accent-strong: #26708e;
+  --accent-soft: rgba(51, 144, 181, 0.1);
+  --warm: var(--c2);                    /* highlight markers */
+  --warm-soft: rgba(231, 44, 44, 0.09);
+  --sun: var(--yellow);
+  --selection: var(--light-yellow);
+  --orbit: rgba(51, 144, 181, 0.3);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 30px -14px rgba(0, 0, 0, 0.16);
+  --nav-bg: rgba(255, 255, 255, 0.82);
+
+  --radius: 14px;
+  --radius-sm: 8px;
+  --w-text: 760px;
+  --w-mid: 960px;
+  --w-wide: 1120px;
+  --gutter: clamp(18px, 4vw, 32px);
+  --nav-h: 64px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur: 220ms;
+
+  color-scheme: light;
+}
+
+/* ---- night ---- */
+html[data-theme="dark"] {
+  --c1: var(--light-blue);
+  --c2: var(--dark-red);
+  --c3: var(--green);
+  --c4: var(--yellow);
+
+  --bg: #1c1c1c;
+  --bg-elev: #252525;
+  --bg-sunken: #171717;
+  --text: var(--light-gray);
+  --text-muted: var(--gray);
+  --text-faint: #7e7e7e;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-strong: rgba(255, 255, 255, 0.16);
+
+  --accent: var(--c1);
+  --accent-strong: #8fd2ec;
+  --accent-soft: rgba(81, 185, 222, 0.13);
+  --warm: var(--yellow);                /* starlight highlights at night */
+  --warm-soft: rgba(255, 224, 38, 0.13);
+  --sun: var(--yellow);
+  --selection: rgba(255, 224, 38, 0.28);
+  --orbit: rgba(81, 185, 222, 0.3);
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 14px 34px -18px rgba(0, 0, 0, 0.8);
+  --nav-bg: rgba(28, 28, 28, 0.78);
+
+  color-scheme: dark;
+}

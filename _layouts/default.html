@@ -3,40 +3,25 @@ layout: parse
 ---
 <!DOCTYPE html>
 <html lang="{{ site.lang }}">
-
-  <!-- Head -->
   <head>
-  {%- if page.redirect -%}
+  {%- if page.redirect %}
     <meta http-equiv="refresh" content="3; url={{ site.baseurl | prepend: site.url }}/" />
-  {%- endif -%}
+  {%- endif %}
   {% include head.html %}
-
-  <!-- JavaScripts -->
-  {% include scripts/jquery.html %}
-  {% include scripts/bootstrap.html %}
-  {% include scripts/masonry.html %}
-  {% include scripts/misc.html %}
-  {% include scripts/mathjax.html %}
   {% include scripts/analytics.html %}
-  {% include scripts/datatable.html %}
-  <!-- {% include scripts/startrail.html %} -->
-
   </head>
 
-  <!-- Body -->
-  <body class="{% if site.navbar_fixed %}fixed-top-nav{% endif %} {% unless site.footer_fixed %}sticky-bottom-footer{% endunless %}">
+  <body class="layout-{{ page.layout | default: 'default' }}">
+    <a class="sr-only" href="#main">Skip to content</a>
 
-    <!-- Header -->
     {%- include header.html %}
 
-    <!-- Content -->
-    <div class="container mt-5">
+    <main class="site-main" id="main">
       {{ content }}
-    </div>
+    </main>
 
-    <!-- Footer -->
     {%- include footer.html %}
-    
-    <!-- <script>$('table.display').DataTable()</script> -->
+
+    {% include scripts/site.html %}
   </body>
 </html>

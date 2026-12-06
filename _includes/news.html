@@ -1,25 +1,19 @@
-          
-          <div class="news">
-            <h2>updates</h2>
-            {% if site.news != blank -%} 
-            <div class="table-responsive">
-              <table class="table table-sm table-borderless">
-              {%- assign news = site.news | reverse -%} 
-              {% for item in news limit: site.news_limit %} 
-                <tr>
-                  <th scope="row">{{ item.date | date: "%b %-d, %Y" }}</th>
-                  <td>
-                    {% if item.inline -%} 
-                      {{ item.content | remove: '<p>' | remove: '</p>' | emojify }}
-                    {%- else -%} 
-                      <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
-                    {%- endif %} 
-                  </td>
-                </tr>
-              {%- endfor %} 
-              </table>
-            </div>
-          {%- else -%} 
-            <p>No updates so far...</p>
-          {%- endif %} 
-          </div>
+{%- if site.news != blank -%}
+{%- assign news = site.news | reverse -%}
+<ol class="timeline">
+  {%- for item in news limit: site.news_limit %}
+  <li class="timeline-item">
+    <time class="timeline-date" datetime="{{ item.date | date_to_xmlschema }}">{{ item.date | date: "%b %-d, %Y" }}</time>
+    <div class="timeline-body prose">
+      {%- if item.inline %}
+      {{ item.content | emojify }}
+      {%- else %}
+      <a href="{{ item.url | relative_url }}">{{ item.title }}</a>
+      {%- endif %}
+    </div>
+  </li>
+  {%- endfor %}
+</ol>
+{%- else -%}
+<p>No updates so far…</p>
+{%- endif -%}

@@ -1,0 +1,20 @@
+{%- comment -%}
+  Card list of posts. Pass `posts=...`.
+{%- endcomment -%}
+<ul class="post-list">
+  {%- for post in include.posts %}
+  <li class="post-card">
+    <div>
+      <p class="kicker">
+        <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d, %Y" }}</time>
+        {%- if post.ifree %}<span class="sep">·</span><span>interactive</span>{% endif %}
+      </p>
+      <h2><a href="{{ post.url | relative_url }}">{{ post.title }}</a></h2>
+      {%- if post.description %}
+      <p>{{ post.description }}</p>
+      {%- endif %}
+    </div>
+    {% include icon.html name="external" class="arrow" %}
+  </li>
+  {%- endfor %}
+</ul>
