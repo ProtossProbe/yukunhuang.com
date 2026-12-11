@@ -204,7 +204,7 @@
   function renderLegend(){
     const groups=[...new Set(data.map(r=>classGroup(r.dynamical_class)))];
     legend.innerHTML=groups.map(k=>'<span class="tno-legend-item"><i class="tno-swatch'+(state.scaleH?' hollow':'')+'" style="--dot-color:'+ (colors[k]||colors[""])+'"></i>'+esc(k?displayClass(k):"No class assigned")+'</span>').join("")+
-      (!state.scaleH&&data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch diamond" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
+      (data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch '+(state.scaleH?'hollow':'diamond')+'" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
       (!state.scaleH?'<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>':"");
   }
 
@@ -374,7 +374,7 @@
   }
   // Match frozen table keys, including numbered 2000 CR105, 2008 KV42, and 2012 DR30.
   const pinnedLabels=new Map([["2023 KQ14",0],["2021 RR205",1],["2014 SR349",2],["148209",3],["2013 SY99",4],["528219",5],["668643",6]]);
-  function drawSizeLabels(ctx,packed,b,narrow){
+  function drawSizeLabels(ctx,packed,b,narrow,sednoidGold){
     if(!state.scaleH)return [];
     const fw=narrow?10:11, rowH=fw+5, used=[], inset=3;
     const pinned=p=>pinnedLabels.has(p.r.designation);
@@ -409,7 +409,7 @@
           return (z.x-xx)**2+(z.y-yy)**2<(z.radius+2)**2;
         }))continue;
         const baseline=y+rowH/2;
-        ctx.fillStyle=colors[classGroup(p.r.dynamical_class)]||colors[""];
+        ctx.fillStyle=p.r.sednoid?sednoidGold:(colors[classGroup(p.r.dynamical_class)]||colors[""]);
         const end=[clamp(p.x,x,right),clamp(p.y,y,bottom)];
         if(pinned(p)&&Math.hypot(end[0]-p.x,end[1]-p.y)>p.radius+18){
           ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(...end);ctx.stroke();
@@ -442,6 +442,7 @@
     canvas.dataset.view=[a0,a1,y0,y1].map(v=>v.toFixed(5)).join(",");
     const style=getComputedStyle(tool);
     const theme=(n,f)=>style.getPropertyValue(n).trim()||f;
+    const sednoidGold=theme("--tno-sednoid","#A26913");
     const text=theme("--text-muted","#4c556b"),line=theme("--line","#d7deea");
     const heavy=theme("--line-strong","#b4bdc9");
     function seg(a,c,d,e,color,dash=[]){
@@ -531,9 +532,9 @@
       ctx.globalAlpha=dark?.11:state.scaleH?.88:r.sednoid?1:shown.length<30?.94:.74;
       ctx.beginPath();
       if(state.scaleH){
-        ctx.strokeStyle=r.sednoid?theme("--tno-sednoid","#A26913"):color;ctx.lineWidth=.075*radius;ctx.arc(px,py,radius,0,2*Math.PI);ctx.stroke();
+        ctx.strokeStyle=r.sednoid?sednoidGold:color;ctx.lineWidth=.075*radius;ctx.arc(px,py,radius,0,2*Math.PI);ctx.stroke();
       }else{
-        ctx.fillStyle=r.sednoid?theme("--tno-sednoid","#A26913"):color;
+        ctx.fillStyle=r.sednoid?sednoidGold:color;
         if(r.sednoid){
           ctx.moveTo(px,py-radius);ctx.lineTo(px+radius,py);ctx.lineTo(px,py+radius);ctx.lineTo(px-radius,py);ctx.closePath();
         }else ctx.arc(px,py,radius,0,2*Math.PI);
@@ -562,7 +563,7 @@
       }
       ctx.globalAlpha=1;
     }
-    sizeLabelRects=drawSizeLabels(ctx,packed,b,narrow);
+    sizeLabelRects=drawSizeLabels(ctx,packed,b,narrow,sednoidGold);
     canvas.dataset.sizeLabels=JSON.stringify(sizeLabelRects);
     canvas.dataset.markerMode=state.scaleH?"H-outline":"standard";
     canvas.dataset.instabilityMarks=String(crossCount);
