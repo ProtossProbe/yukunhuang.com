@@ -31,7 +31,11 @@
   const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const ff=(x,n)=>x==null?"—":Number(x).toFixed(n);
   const fmt=(n)=>nf.format(n);
-  const hSummary=(r)=>"H "+ff(r.H,2)+(r.H==null?"":" mag"+(r.albedo?.source_H_mag!=null?" (published V)":""));
+  const hSummary=(r)=>{
+    const H="H = "+ff(r.H,2);
+    const D=state.scaleH?diameter(r):null;
+    return H+(Number.isFinite(D)?" · "+displayDiameter(D):"");
+  };
   const orbitSummary=(r)=>"a "+ff(r.a,1)+" au · q "+ff(r.q,1)+" au · i "+ff(r.i,0)+"°";
   function resonanceLabel(r){
     const ratio=r.neptune_resonance_ratio;
@@ -230,15 +234,13 @@
   const yp=(v)=>yField()==="q"?qp(v):ip(v), yi=(u)=>yField()==="q"?qi(u):ii(u);
   const diameter=(r)=>r.H==null?null:1329*10**(-r.H/5)/Math.sqrt(r.albedo?.p_v??.10);
   function displayDiameter(D){
-    if(!Number.isFinite(D))return "— (no H)";
     const rounded=Math.round(D/100)*100;
-    return D>0&&rounded===0?"&lt;100 km":"≈ "+fmt(rounded)+" km";
+    return D>0&&rounded===0?"D &lt; 100 km":"D ≈ "+fmt(rounded)+" km";
   }
   function sizeDetails(r,link=false){
-    const size="<span>Estimated diameter "+displayDiameter(diameter(r))+"</span>";
-    if(!r.albedo)return size;
+    if(!r.albedo)return "";
     const source=esc(r.albedo.source);
-    return size+"<span>pᵥ = "+String(r.albedo.p_v)+" ("+
+    return "<span>pᵥ = "+String(r.albedo.p_v)+" ("+
       (link?'<a href="'+esc(r.albedo.url)+'">'+source+"</a>":source)+")</span>";
   }
   // Normalize once to the full catalog: radius is exactly proportional to D.
