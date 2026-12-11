@@ -38,3 +38,24 @@
   .tno-legend { gap: 3px 9px; font-size: .7rem; }
   .tno-select, .tno-only { font-size: .77rem; }
 }
+
+/* Interactive viewport and independently draggable scale breaks. */
+#tno-plot { touch-action: none; }
+#tno-plot.is-panning { cursor: grabbing; }
+.tno-chart-controls { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px 12px; }
+.tno-chart-controls .seg button { min-width:35px; }
+.tno-knee {
+  position:absolute; z-index:3; width:32px;height:32px; padding:0; border:0; background:none;
+  margin:-16px 0 0 -16px; touch-action:none;
+}
+.tno-knee-a { cursor:ew-resize; }
+.tno-knee-i { cursor:ns-resize; }
+.tno-knee::before {
+  content:"";position:absolute;top:10px;left:10px;width:12px;height:12px;
+  background:var(--accent);border:2px solid var(--bg-elev);border-radius:3px;
+  transform:rotate(45deg);box-shadow:0 0 0 1px var(--accent);
+}
+.tno-knee:focus-visible { outline:2px solid var(--accent);outline-offset:0;border-radius:50%; }
+.tno-swatch.diamond { transform:rotate(45deg);border-radius:1px;box-shadow:0 0 0 1px var(--line-strong); }
+.tno-sed-stamp { color:#bb8915; font-size:.75em; padding-left:5px; }
+@media (pointer:coarse) { .tno-knee { width:44px;height:44px;margin:-22px 0 0 -22px; } .tno-knee::before {top:16px;left:16px;} }
