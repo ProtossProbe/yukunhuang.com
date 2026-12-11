@@ -185,5 +185,19 @@
     "url": "https://lss.fnal.gov/archive/2017/pub/fermilab-pub-17-027-ae.pdf",
     "method": "ALMA thermal; quoted stats and systematics combined in quadrature",
     "photometry_scope": "Effective spherical model; uncertainty components stat −.024/+.033 sys −.014/+.020"
+  },
+  {
+    "designation": "134340",
+    "spk_id": "999",
+    "orbit_spk_id": "9",
+    "p_v": 0.618,
+    "p_v_sigma_minus": 0.02,
+    "p_v_sigma_plus": 0.02,
+    "source": "ESO Messenger No. 66 (1991), Table 1",
+    "url": "https://www.eso.org/sci/publications/messenger/archive/no.66-dec91/messenger-no66.pdf#page=24",
+    "method": "Matched V(1,0) and geometric-albedo pair from least-squares model of Pluto–Charon photometry",
+    "photometry_scope": "Pluto component, not combined with Charon; historical calibration/aspect; diameter derived from this pair is approximate",
+    "source_H_mag": -0.648,
+    "source_H_url": "https://www.eso.org/sci/publications/messenger/archive/no.66-dec91/messenger-no66.pdf#page=24"
   }
 ]

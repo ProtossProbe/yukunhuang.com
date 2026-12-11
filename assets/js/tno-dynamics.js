@@ -31,11 +31,16 @@
   const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const ff=(x,n)=>x==null?"—":Number(x).toFixed(n);
   const fmt=(n)=>nf.format(n);
-  const hSummary=(r)=>"H "+ff(r.H,2)+(r.H==null?"":" mag");
-  const orbitSummary=(r)=>"a "+ff(r.a,1)+" AU · q "+ff(r.q,1)+" AU · i "+ff(r.i,0)+"°";
-  const pooled=(r)=>r.dynamical_class==="Resonant"&&r.mean_a_pooled_window_hits&&r.mean_a_pooled_window_total?esc(r.mean_a_pooled_window_hits+"/"+r.mean_a_pooled_window_total)+" mean-a matched windows (libration not tested)":"";
+  const hSummary=(r)=>"H "+ff(r.H,2)+(r.H==null?"":" mag"+(r.albedo?.source_H_mag!=null?" (published V)":""));
+  const orbitSummary=(r)=>"a "+ff(r.a,1)+" au · q "+ff(r.q,1)+" au · i "+ff(r.i,0)+"°";
+  const resonanceEvidence=(r)=>{
+    if(r.dynamical_class!=="Resonant")return "";
+    if(r.mean_a_status==="nominal_angle_verified_no_covariance")return "Nominal resonance verified by libration; no covariance-clone statistic";
+    return r.mean_a_pooled_window_hits&&r.mean_a_pooled_window_total?
+      esc(r.mean_a_pooled_window_hits+"/"+r.mean_a_pooled_window_total)+" mean-a matched windows (libration not tested)":"";
+  };
   let maxDiameter=1;
-  let data=[],shown=[],points=[],bounds=null,domain={a:[25,3000],q:[0,90]},loadError=false;
+  let data=[],shown=[],points=[],sizeLabelRects=[],bounds=null,domain={a:[25,3000],q:[0,90]},loadError=false;
 
   function readCsv(s,required) {
     let lines=[],cells=[],field="",quoted=false;
@@ -91,7 +96,7 @@
       const aliases=[r.designation,display,...(m.search_aliases||"").split(";")].map(normalize);
 
       return Object.assign(r,{
-        id:index,display_name:display,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
+        id:index,display_name:display,label_name:name,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
         e:numeric(r.barycentric_e),H:numeric(r.H_mag),albedo,resonance_pct:numeric(r.resonance_window_fraction)==null?null:100*numeric(r.resonance_window_fraction),unstable:isTrue(r.unstable_10myr),
         unbound_clone_count_10myr:numeric(r.unbound_clone_count_10myr),
         search:[...aliases,normalize(displayClass(r.dynamical_class)),r.dynamical_class==="Scattering Disk"?"scatteringdisk":"",normalize(r.neptune_resonance_ratio),isTrue(m.sednoid)?"sednoid":"",r.dynamical_class?"":"noclassunclassified"],
@@ -143,11 +148,12 @@
     }
     return {test:r=>clauses.every(fn=>fn(r)),hard,message:""};
   }
+  const withinSizeSample=(r)=>!state.scaleH||r.H!=null&&r.H<=4.5;
   function filter(){
     state.query=parseQuery(state.q);
     queryError.textContent=state.query.message;
     input.setAttribute("aria-invalid",String(Boolean(state.query.message)));
-    shown=data.filter(r=>(!state.cls||(state.cls==="__none__"?!r.dynamical_class:state.cls===classGroup(r.dynamical_class)))&&
+    shown=data.filter(r=>withinSizeSample(r)&&(!state.cls||(state.cls==="__none__"?!r.dynamical_class:state.cls===classGroup(r.dynamical_class)))&&
       (!state.ratio||r.neptune_resonance_ratio===state.ratio)&&state.query.test(r));
     if(state.selected!=null&&!shown.some(r=>r.id===state.selected))state.selected=null;
   }
@@ -158,7 +164,7 @@
     const r=state.selected==null?null:data[state.selected];
     selection.hidden=!r;
     selection.innerHTML=r?'<div class="tno-selected-fields"><span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
-      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(pooled(r)?" · "+pooled(r):"")+(r.unstable?' · Strict instability':'')+
+      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(resonanceEvidence(r)?" · "+resonanceEvidence(r):"")+(r.unstable?' · Strict instability':'')+
       '</span><span>'+orbitSummary(r)+'</span><span>'+hSummary(r)+'</span>'+(state.scaleH?'<span>'+sizeDetails(r,true)+'</span>':'')+'</div><button type="button" data-clear>Clear selection</button>':"";
 
   }
@@ -321,7 +327,7 @@
         labels.set(g.id,button);guideLayer.append(button);
       }
       button.setAttribute("aria-pressed",String(state.ratio===g.id));
-      button.title=g.id+" Neptune resonance · nominal "+g.a.toFixed(2)+" AU · "+fmt(members)+(members===1?" plotted object":" plotted objects");
+      button.title=g.id+" Neptune resonance · nominal "+g.a.toFixed(2)+" au · "+fmt(members)+(members===1?" plotted object":" plotted objects");
       button.setAttribute("aria-label",button.title);
       button.style.left=cx+"px";button.style.top=(15+row*20)+"px";button.style.width=width+"px";
     }
@@ -343,9 +349,44 @@
     if(g&&id&&!shown.length&&!isQx()){
       const center=ap(g.a);
       setView(center-.085,center+.085,0,1);renderPlot();
-      guideStatus.textContent=id+" nominal guide: "+g.a.toFixed(2)+" AU. "+
+      guideStatus.textContent=id+" nominal guide: "+g.a.toFixed(2)+" au. "+
         (ratioCounts.has(id)?"No objects match the current filters.":"No classified objects at this ratio.");
     }else fitRatio();
+  }
+  function drawSizeLabels(ctx,packed,b,view,narrow){
+    if(!state.scaleH)return [];
+    const fw=narrow?10:11, rowH=fw+5, used=[], inset=3;
+    const ranked=packed.filter(p=>!p.dim&&p.radius>0&&p.r.label_name)
+      .sort((a,z)=>z.radius-a.radius||a.r.label_name.localeCompare(z.r.label_name));
+    const focused=Math.min(view.x1-view.x0,view.y1-view.y0)<.7;
+    const budget=focused?(narrow?11:20):(narrow?6:10);
+    ctx.save();ctx.font="600 "+fw+"px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";
+    for(const p of ranked){
+      if(used.length>=budget)break;
+      const title=p.r.label_name, width=Math.ceil(ctx.measureText(title).width)+7, gap=p.radius+6;
+      if(width>b.r-b.l-2*inset)continue;
+      const offsets=[
+        [gap,-rowH/2],[-gap-width,-rowH/2],[-width/2,-gap-rowH],[-width/2,gap],
+        [gap,-gap-rowH/3],[-gap-width,-gap-rowH/3],[gap,gap-rowH*2/3],[-gap-width,gap-rowH*2/3],
+      ];
+      for(const [dx,dy] of offsets){
+        const x=p.x+dx,y=p.y+dy,right=x+width,bottom=y+rowH;
+        if(x<b.l+inset||y<b.t+inset||right>b.r-inset||bottom>b.b-inset)continue;
+        if(used.some(t=>x<t.right+3&&right>t.x-3&&y<t.bottom+2&&bottom>t.y-2))continue;
+        if(packed.some(z=>{
+          if(z===p||z.dim||!z.radius)return false;
+          const xx=clamp(z.x,x,right),yy=clamp(z.y,y,bottom);
+          return (z.x-xx)**2+(z.y-yy)**2<(z.radius+2)**2;
+        }))continue;
+        const baseline=y+rowH/2;
+        ctx.fillStyle=colors[classGroup(p.r.dynamical_class)]||colors[""];
+        ctx.fillText(title,x+3,baseline);
+        used.push({id:p.r.designation,name:title,x,y,right,bottom});
+        break;
+      }
+    }
+    ctx.restore();
+    return used;
   }
   function renderPlot(){
     const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);
@@ -417,7 +458,7 @@
     if(aHybrid&&aBreak>=b.l&&aBreak<=b.r)seg(aBreak,b.t,aBreak,b.b,heavy,[4,3]);
     if(!isQ&&iHybrid&&iBreak>=b.t&&iBreak<=b.b)seg(b.l,iBreak,b.r,iBreak,heavy,[4,3]);
     const matched=new Set(shown.map(r=>r.id));
-    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>state.query.test(r)):shown;
+    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>withinSizeSample(r)&&state.query.test(r)):shown;
     const packed=[];
     for(const r of contenders){
       const value=r[yf];if(r[xf]==null||value==null)continue;
@@ -437,13 +478,13 @@
     if(!qOnX)ctx.fillText("NEPTUNE RESONANCES",b.l,4);
     seg(b.l,b.t,b.l,b.b,heavy);seg(b.l,b.b,b.r,b.b,heavy);
     ctx.font="12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=text;
-    ctx.fillText(qOnX?"Perihelion q (AU)":"Semimajor axis a (AU)",b.l+pw/2,h-9);
+    ctx.fillText(qOnX?"Perihelion q (au)":"Semimajor axis a (au)",b.l+pw/2,h-9);
     ctx.save();ctx.translate(narrow?10:13,b.t+ph/2);ctx.rotate(-Math.PI/2);
-    ctx.fillText(isQ?"Perihelion q (AU)":"Inclination i (°)",0,0);ctx.restore();
+    ctx.fillText(isQ?"Perihelion q (au)":"Inclination i (°)",0,0);ctx.restore();
     positionKnee(aHandle,"a",aBreak,b);
     positionKnee(iHandle,"i",iBreak,b);
     guideLayer.hidden=qOnX;guideStatus.hidden=qOnX;
-    $("#tno-plot-hint").textContent=(qOnX?"q: linear":aHybrid?"a: linear to "+state.ka+" AU, then log":state.ka===minKnee.a?"a: logarithmic":"a: linear")+(isQ?"":iHybrid?" • i: compressed above "+state.ki+"°":" • i: uniform");
+    $("#tno-plot-hint").textContent=(qOnX?"q: linear":aHybrid?"a: linear to "+state.ka+" au, then log":state.ka===minKnee.a?"a: logarithmic":"a: linear")+(isQ?"":iHybrid?" • i: compressed above "+state.ki+"°":" • i: uniform");
     points=[];
     ctx.save();ctx.beginPath();ctx.rect(b.l,b.t,pw,ph);ctx.clip();
     for(const dark of [true,false])for(const p of packed){
@@ -487,6 +528,8 @@
       }
       ctx.globalAlpha=1;
     }
+    sizeLabelRects=drawSizeLabels(ctx,packed,b,v,narrow);
+    canvas.dataset.sizeLabels=JSON.stringify(sizeLabelRects);
     canvas.dataset.markerMode=state.scaleH?"H-outline":"standard";
     canvas.dataset.instabilityMarks=String(crossCount);
     canvas.dataset.visiblePoints=String(packed.length);
@@ -496,6 +539,8 @@
 
   function nearest(ev){
     const o=canvas.getBoundingClientRect(),x=ev.clientX-o.left,y=ev.clientY-o.top;
+    const label=sizeLabelRects.find(t=>x>=t.x&&x<=t.right&&y>=t.y&&y<=t.bottom);
+    if(label)return points.find(p=>p.r.designation===label.id)||null;
     let best=null,dmin=ev.pointerType==="touch"?18*18:10*10;
     for(const p of points){
       const d=(p.x-x)**2+(p.y-y)**2;
@@ -517,7 +562,7 @@
     update();
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
-  sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;sizeHint.hidden=!state.scaleH;tip.hidden=true;renderStatus();renderLegend();renderPlot();});
+  sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;sizeHint.hidden=!state.scaleH;renderLegend();update();});
   selection.addEventListener("click",ev=>{if(ev.target.closest("[data-clear]")){state.selected=null;renderStatus();renderPlot();}});
   tool.querySelectorAll("[data-plot]").forEach(btn=>btn.addEventListener("click",()=>{
     state.plot=btn.dataset.plot;
@@ -544,7 +589,7 @@
     const r=p.r;
     tip.innerHTML="<strong>"+esc(r.display_name)+"</strong><span>"+esc(displayClass(r.dynamical_class))+
       (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(r.sednoid?" · Sednoid":"")+(r.unstable?" · Strict instability":"")+"</span>"+
-      (pooled(r)?"<span>"+pooled(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span><span>"+hSummary(r)+"</span>"+(state.scaleH?"<span>"+sizeDetails(r)+"</span>":"");
+      (resonanceEvidence(r)?"<span>"+resonanceEvidence(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span><span>"+hSummary(r)+"</span>"+(state.scaleH?"<span>"+sizeDetails(r)+"</span>":"");
     tip.hidden=false;tip.style.transform="translate("+Math.max(0,Math.min(p.x+11,canvas.clientWidth-tip.offsetWidth-4))+"px,"+Math.max(0,p.y-tip.offsetHeight-9)+"px)";
   }
   canvas.addEventListener("wheel",ev=>{
