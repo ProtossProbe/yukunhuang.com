@@ -4,26 +4,26 @@
   const tool=document.getElementById("tno-dynamics-tool");
   if(!tool) return;
   const $=(s)=>tool.querySelector(s);
-  const queryError=$("#tno-query-error"), input=$("#tno-query"), cls=$("#tno-class"), strict=$("#tno-unstable"),crosses=$("#tno-crosses");
+  const queryError=$("#tno-query-error"), input=$("#tno-query"), cls=$("#tno-class"), strict=$("#tno-unstable");
   const count=$("#tno-count");
   const guideLayer=$("#tno-guides"), guideStatus=$("#tno-guide-status"), ratio=$("#tno-ratio"),ratioWrap=$("#tno-ratio-wrap"),aHandle=$("#tno-knee-a"),iHandle=$("#tno-knee-i");
   const canvas=$("#tno-plot"), tip=$("#tno-tip"), legend=$("#tno-legend"), selection=$("#tno-selection");
   // OrbitPlotKit palette, with a custom blue for Resonant and purple for Comet.
   const colors={
     "Classical":"#51B9DE",
-    "Resonant":"#2A5DC9","Detached":"#FFE026","Scattering Disk":"#E72C2C",
+    "Resonant":"#2A5DC9","Detached":"#FFE026","Scattering":"#E72C2C",
     "Centaur":"#ffb545","Comet":"#8559B5","Cometary Dynamics":"#8559B5","Inner Oort Cloud":"#AEAEAE","":"#585858",
   };
   const major=[[1,1],[3,2],[2,1],[5,2],[3,1],[4,1],[5,1],[4,3],[5,3],[7,4],[7,3],[8,3],[6,1],[7,1],[8,1],[10,1]];
-  const gridLimits={p:90,q:20,order:45};
+  const gridLimits={p:60,q:12,order:25};
   let guideGrid=[], ratioCounts=new Map();
   const gcd=(a,b)=>b===0?a:gcd(b,a%b);
   function guideEntry(p,q,a=30.07*(p/q)**(2/3)){
     return {p,q,a,id:p+":"+q};
   }
-  const state={q:"",query:null,cls:"",ratio:"",strict:false,crosses:true,ka:100,ki:60,plot:"q",selected:null};
+  const state={q:"",query:null,cls:"",ratio:"",strict:false,ka:100,ki:60,plot:"q",selected:null};
   const nf=new Intl.NumberFormat("en-US");
-  const classGroup=(s)=>["Main Classical","Inner Classical","Outer Classical"].includes(s)?"Classical":s==="Cometary Dynamics"?"Comet":s;
+  const classGroup=(s)=>["Main Classical","Inner Classical","Outer Classical"].includes(s)?"Classical":s==="Cometary Dynamics"?"Comet":s==="Scattering Disk"?"Scattering":s;
   const displayClass=(s)=>classGroup(s)||"—";
   const normalize=(s)=>String(s||"").toLowerCase().normalize("NFKD").replace(/[^a-z0-9:]/g,"");
   const numeric=(s)=>s!=null&&String(s).trim()!==""&&Number.isFinite(Number(s))?Number(s):null;
@@ -31,6 +31,7 @@
   const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const ff=(x,n)=>x==null?"—":Number(x).toFixed(n);
   const fmt=(n)=>nf.format(n);
+  const orbitSummary=(r)=>"a "+ff(r.a,1)+" AU · q "+ff(r.q,1)+" AU · i "+ff(r.i,0)+"°";
   const pooled=(r)=>r.dynamical_class==="Resonant"&&r.mean_a_pooled_window_hits&&r.mean_a_pooled_window_total?esc(r.mean_a_pooled_window_hits+"/"+r.mean_a_pooled_window_total)+" mean-a matched windows (libration not tested)":"";
   let data=[],shown=[],points=[],bounds=null,domain={a:[25,3000],q:[0,90]},loadError=false;
 
@@ -75,7 +76,7 @@
         id:index,display_name:display,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
         e:numeric(r.barycentric_e),H:numeric(r.H_mag),resonance_pct:numeric(r.resonance_window_fraction)==null?null:100*numeric(r.resonance_window_fraction),unstable:isTrue(r.unstable_10myr),
         unbound_clone_count_10myr:numeric(r.unbound_clone_count_10myr),
-        search:[...aliases,normalize(displayClass(r.dynamical_class)),normalize(r.neptune_resonance_ratio),isTrue(m.sednoid)?"sednoid":"",r.dynamical_class?"":"noclassunclassified"],
+        search:[...aliases,normalize(displayClass(r.dynamical_class)),r.dynamical_class==="Scattering Disk"?"scatteringdisk":"",normalize(r.neptune_resonance_ratio),isTrue(m.sednoid)?"sednoid":"",r.dynamical_class?"":"noclassunclassified"],
       });
     });
   }
@@ -138,14 +139,14 @@
     const r=state.selected==null?null:data[state.selected];
     selection.hidden=!r;
     selection.innerHTML=r?'<span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
-      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(pooled(r)?" · "+pooled(r):"")+' · a '+ff(r.a,3)+' AU · q '+ff(r.q,3)+' AU · i '+ff(r.i,2)+'°'+(r.H==null?'':' · H '+ff(r.H,2))+(r.unstable?' · Strict instability':'')+'</span><button type="button" data-clear>Clear selection</button>':"";
+      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(pooled(r)?" · "+pooled(r):"")+' · '+orbitSummary(r)+(r.H==null?'':' · H '+ff(r.H,2))+(r.unstable?' · Strict instability':'')+'</span><button type="button" data-clear>Clear selection</button>':"";
   }
 
   function renderLegend(){
     const groups=[...new Set(data.map(r=>classGroup(r.dynamical_class)))];
     legend.innerHTML=groups.map(k=>'<span class="tno-legend-item"><i class="tno-swatch" style="--dot-color:'+ (colors[k]||colors[""])+'"></i>'+esc(k?displayClass(k):"No class assigned")+'</span>').join("")+
       (data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch diamond" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
-      (state.crosses?'<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>':'');
+      '<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>';
   }
 
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -242,22 +243,24 @@
   }
 
   const labels=new Map();
-  function visibleGuides(x,b,dx,narrow){
+  function visibleGuides(x,b,dx,narrow,visibleRatios){
     const inset=narrow?18:22;
     const floorWidth=narrow?32:37;
     const capOrder=dx>.35?5:dx>.15?10:dx>.07?25:Infinity;
-    const ordered=[...guideGrid].sort((a,z)=>
+    const ordered=guideGrid.filter(g=>visibleRatios.has(g.id)).sort((a,z)=>
       Number(z.id===state.ratio)-Number(a.id===state.ratio)||
       majorIndex(a)-majorIndex(z)||Math.abs(a.p-a.q)-Math.abs(z.p-z.q)||a.p+a.q-z.p-z.q);
     const placed=[], rows=Array.from({length:b.t>60?3:2},()=>[]);
+    const budget=dx>.68?(narrow?11:16):Infinity;
     for(const g of ordered){
-      if(g.id!==state.ratio&&majorIndex(g)===Infinity&&(dx>.68||Math.abs(g.p-g.q)>capOrder))continue;
+      if(placed.length>=budget)break;
+      if(visibleRatios.size>12&&g.id!==state.ratio&&majorIndex(g)===Infinity&&Math.abs(g.p-g.q)>capOrder)continue;
       const px=x(g.a);
       if(px<b.l-.01||px>b.r+.01)continue;
       const width=Math.max(floorWidth,g.id.length*(narrow?6:7)+12), cx=clamp(px,b.l+Math.max(inset,width/2),b.r-Math.max(inset,width/2));
       const row=rows.findIndex(used=>used.every(z=>Math.abs(z.cx-cx)>=(z.width+width)/2+3));
       if(row<0)continue;
-      const point={g,px,cx,row,width};
+      const point={g,px,cx,row,width,members:visibleRatios.get(g.id)};
       rows[row].push(point);placed.push(point);
     }
     return placed;
@@ -266,10 +269,10 @@
     const p=major.findIndex(([a,b])=>g.p===a&&g.q===b);
     return p<0?Infinity:p;
   }
-  function syncGuideLabels(placed,b){
+  function syncGuideLabels(placed){
     const visible=new Set(placed.map(z=>z.g.id));
     for(const [id,button] of labels)if(!visible.has(id)){button.remove();labels.delete(id);}
-    for(const {g,cx,row,width} of placed.sort((a,z)=>a.px-z.px)){
+    for(const {g,cx,row,width,members} of placed.sort((a,z)=>a.px-z.px)){
       let button=labels.get(g.id);
       if(!button){
         button=document.createElement("button");
@@ -277,10 +280,8 @@
         button.textContent=g.id;button.addEventListener("click",()=>chooseRatio(g.id,g));
         labels.set(g.id,button);guideLayer.append(button);
       }
-      const members=ratioCounts.get(g.id)||0;
-      button.classList.toggle("empty-guide",!members);
       button.setAttribute("aria-pressed",String(state.ratio===g.id));
-      button.title=g.id+" Neptune resonance · nominal "+g.a.toFixed(2)+" AU · "+(members?fmt(members)+" catalog matches":"no catalog matches");
+      button.title=g.id+" Neptune resonance · nominal "+g.a.toFixed(2)+" AU · "+fmt(members)+(members===1?" plotted object":" plotted objects");
       button.setAttribute("aria-label",button.title);
       button.style.left=cx+"px";button.style.top=(15+row*20)+"px";button.style.width=width+"px";
     }
@@ -374,8 +375,22 @@
     }
     if(aHybrid&&aBreak>=b.l&&aBreak<=b.r)seg(aBreak,b.t,aBreak,b.b,heavy,[4,3]);
     if(!isQ&&iHybrid&&iBreak>=b.t&&iBreak<=b.b)seg(b.l,iBreak,b.r,iBreak,heavy,[4,3]);
-    const candidates=visibleGuides(x,b,dx,narrow);
-    syncGuideLabels(candidates,b);
+    const matched=new Set(shown.map(r=>r.id));
+    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>(!state.strict||r.unstable)&&state.query.test(r)):shown;
+    const packed=[];
+    for(const r of contenders){
+      const value=r[state.plot];if(r.a==null||value==null)continue;
+      const px=x(r.a),py=y(value);if(px<b.l||px>b.r||py<b.t||py>b.b)continue;
+      packed.push({x:px,y:py,r,dim:!matched.has(r.id)});
+    }
+    const visibleRatios=new Map();
+    for(const {r} of packed){
+      if(r.dynamical_class!=="Resonant"||!r.neptune_resonance_ratio)continue;
+      const id=r.neptune_resonance_ratio;
+      visibleRatios.set(id,(visibleRatios.get(id)||0)+1);
+    }
+    const candidates=visibleGuides(x,b,dx,narrow,visibleRatios);
+    syncGuideLabels(candidates);
     for(const {g,px} of candidates)seg(px,b.t,px,b.b,state.ratio===g.id?colors.Resonant:colors.Resonant+"8c",[3,4]);
     ctx.font=(narrow?"9":"10")+"px system-ui";ctx.fillStyle=text;ctx.textAlign="left";ctx.textBaseline="top";
     ctx.fillText("NEPTUNE RESONANCES",b.l,4);
@@ -389,14 +404,6 @@
     $("#tno-plot-hint").textContent=(aHybrid?"a: linear to "+state.ka+" AU, then log":state.ka===minKnee.a?"a: logarithmic":"a: linear")+(isQ?"":iHybrid?" • i: compressed above "+state.ki+"°":" • i: uniform");
     points=[];
     ctx.save();ctx.beginPath();ctx.rect(b.l,b.t,pw,ph);ctx.clip();
-    const matched=new Set(shown.map(r=>r.id));
-    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>(!state.strict||r.unstable)&&state.query.test(r)):shown;
-    const packed=[];
-    for(const r of contenders){
-      const value=r[state.plot];if(r.a==null||value==null)continue;
-      const px=x(r.a),py=y(value);if(px<b.l||px>b.r||py<b.t||py>b.b)continue;
-      packed.push({x:px,y:py,r,dim:!matched.has(r.id)});
-    }
     for(const dark of [true,false])for(const p of packed){
       if(p.dim!==dark)continue;
       const {r,x:px,y:py}=p;points.push(p);
@@ -413,7 +420,7 @@
     for(const p of packed){
       const active=p.r.id===state.selected;
       ctx.globalAlpha=p.dim?.11:1;
-      if(state.crosses&&p.r.unstable){
+      if(p.r.unstable){
         const px=p.x+(p.x>b.r-11?-6:6),py=p.y+(p.y<b.t+11?6:-6);
         const d=3;
         ctx.lineWidth=1.75;ctx.strokeStyle=colors[classGroup(p.r.dynamical_class)]||colors[""];ctx.beginPath();
@@ -459,7 +466,6 @@
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
   strict.addEventListener("change",()=>{state.strict=strict.checked;update();});
-  crosses.addEventListener("change",()=>{state.crosses=crosses.checked;renderLegend();renderPlot();});
   selection.addEventListener("click",ev=>{if(ev.target.closest("[data-clear]")){state.selected=null;renderStatus();renderPlot();}});
   tool.querySelectorAll("[data-plot]").forEach(btn=>btn.addEventListener("click",()=>{
     state.plot=btn.dataset.plot;
@@ -486,8 +492,7 @@
     const r=p.r;
     tip.innerHTML="<strong>"+esc(r.display_name)+"</strong><span>"+esc(displayClass(r.dynamical_class))+
       (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(r.sednoid?" · Sednoid":"")+(r.unstable?" · Strict instability":"")+"</span>"+
-      (pooled(r)?"<span>"+pooled(r)+"</span>":"")+"<span>a "+ff(r.a,3)+" AU · "+
-      (state.plot==="q"?"q "+ff(r.q,3)+" AU":"i "+ff(r.i,2)+"°")+"</span>";
+      (pooled(r)?"<span>"+pooled(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span>";
     tip.hidden=false;tip.style.transform="translate("+Math.max(0,Math.min(p.x+11,canvas.clientWidth-tip.offsetWidth-4))+"px,"+Math.max(0,p.y-tip.offsetHeight-9)+"px)";
   }
   canvas.addEventListener("wheel",ev=>{
