@@ -93,10 +93,17 @@
       // Numbered minor planets have a numeric catalog designation; comet IDs are not numeric.
       const display=/^\d+$/.test(r.designation)&&name!==r.designation?"("+r.designation+") "+name:name;
       const albedo=albedos.get(r.designation)||null;
-      const aliases=[r.designation,display,...(m.search_aliases||"").split(";")].map(normalize);
+      const metadataAliases=(m.search_aliases||"").split(";");
+      // The curated sidecar supplies a bare “number proper-name” alias only for named minor planets.
+      // Numbered but unnamed entries instead have the “number (provisional designation)” alias.
+      const properName=/^\d+$/.test(r.designation)&&metadataAliases.includes(r.designation+" "+name);
+      const aliases=[r.designation,display,...metadataAliases].map(normalize);
+      const cometDesignation=metadataAliases.find(x=>/^[ACPDIX]\/\d{4} [A-Z]{1,2}\d*$/.test(x));
+      const provisional=metadataAliases.find(x=>/^\d{4} [A-Z]{2}\d*$/.test(x));
+      const sourceId=cometDesignation||provisional||r.designation;
 
       return Object.assign(r,{
-        id:index,display_name:display,label_name:name,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
+        id:index,display_name:display,label_name:name,proper_name:properName,source_id:sourceId,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
         e:numeric(r.barycentric_e),H:numeric(r.H_mag),albedo,resonance_pct:numeric(r.resonance_window_fraction)==null?null:100*numeric(r.resonance_window_fraction),unstable:isTrue(r.unstable_10myr),
         unbound_clone_count_10myr:numeric(r.unbound_clone_count_10myr),
         search:[...aliases,normalize(displayClass(r.dynamical_class)),r.dynamical_class==="Scattering Disk"?"scatteringdisk":"",normalize(r.neptune_resonance_ratio),isTrue(m.sednoid)?"sednoid":"",r.dynamical_class?"":"noclassunclassified"],
@@ -148,18 +155,37 @@
     }
     return {test:r=>clauses.every(fn=>fn(r)),hard,message:""};
   }
-  const withinSizeSample=(r)=>!state.scaleH||r.H!=null&&r.H<=4.5;
   const matchesClass=(r)=>!state.cls||
     (state.cls==="Sednoid"?r.sednoid:state.cls===classGroup(r.dynamical_class));
   function filter(){
     state.query=parseQuery(state.q);
     queryError.textContent=state.query.message;
     input.setAttribute("aria-invalid",String(Boolean(state.query.message)));
-    shown=data.filter(r=>withinSizeSample(r)&&matchesClass(r)&&
+    shown=data.filter(r=>matchesClass(r)&&
       (!state.ratio||r.neptune_resonance_ratio===state.ratio)&&state.query.test(r));
     if(state.selected!=null&&!shown.some(r=>r.id===state.selected))state.selected=null;
   }
 
+  function appendObjectSources(r){
+    const wrap=document.createElement("span");
+    wrap.className="tno-object-sources";
+    const mpc=new URL("https://data.minorplanetcenter.net/explorer/");
+    mpc.search=new URLSearchParams({tab:"Designated",search:r.source_id,subtab:"Observations"}).toString();
+    const jplPluto=r.mean_a_status==="nominal_angle_verified_no_covariance"&&r.designation==="134340";
+    const jpl=jplPluto
+      ?"https://ssd.jpl.nasa.gov/horizons/app.html"
+      :"https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html#/?sstr="+encodeURIComponent(r.source_id);
+    for(const [label,href] of [["MPC Explorer",mpc.href],[jplPluto?"JPL Horizons": "JPL Small Body Database",jpl]]){
+      const link=document.createElement("a");
+      link.textContent=label;
+      link.href=href;
+      link.target="_blank";
+      link.rel="noopener noreferrer";
+      if(jplPluto&&label==="JPL Horizons")link.title="Select Pluto system barycenter (9) in Horizons; this orbit is not from SBDB.";
+      wrap.append(link);
+    }
+    selection.querySelector(".tno-selected-fields").append(wrap);
+  }
   function renderStatus(){
     count.textContent=loadError?"Catalog unavailable. Try the CSV download.":
       !shown.length?"No matching objects":fmt(shown.length)+(shown.length===data.length?" objects":(shown.length===1?" match":" matches")+" · "+fmt(data.length)+" total");
@@ -168,7 +194,7 @@
     selection.innerHTML=r?'<div class="tno-selected-fields"><span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
       (resonanceLabel(r)?" "+resonanceLabel(r):"")+(r.unstable?' · Strict instability':'')+
       '</span><span>'+orbitSummary(r)+'</span><span>'+hSummary(r)+'</span>'+(state.scaleH?sizeDetails(r,true):'')+'</div><button type="button" data-clear>Clear selection</button>':"";
-
+    if(r)appendObjectSources(r);
   }
 
   function renderLegend(){
@@ -344,16 +370,14 @@
     update();
     if(!fitMatches()&&id)guideStatus.textContent="No "+id+" objects match the current filters.";
   }
-  function drawSizeLabels(ctx,packed,b,view,narrow){
+  function drawSizeLabels(ctx,packed,b,narrow){
     if(!state.scaleH)return [];
     const fw=narrow?10:11, rowH=fw+5, used=[], inset=3;
-    const ranked=packed.filter(p=>!p.dim&&p.radius>0&&p.r.label_name)
-      .sort((a,z)=>z.radius-a.radius||a.r.label_name.localeCompare(z.r.label_name));
-    const focused=Math.min(view.x1-view.x0,view.y1-view.y0)<.7;
-    const budget=focused?(narrow?11:20):(narrow?6:10);
+    const pinned=p=>p.r.designation==="2023 KQ14";
+    const ranked=packed.filter(p=>pinned(p)||!p.dim&&p.r.label_name&&(p.r.proper_name||p.r.H!=null&&p.r.H<=4.5))
+      .sort((a,z)=>Number(pinned(z))-Number(pinned(a))||Number(z.r.proper_name)-Number(a.r.proper_name)||z.radius-a.radius||a.r.label_name.localeCompare(z.r.label_name));
     ctx.save();ctx.font="600 "+fw+"px system-ui";ctx.textAlign="left";ctx.textBaseline="middle";
     for(const p of ranked){
-      if(used.length>=budget)break;
       const title=p.r.label_name, width=Math.ceil(ctx.measureText(title).width)+7, gap=p.radius+6;
       if(width>b.r-b.l-2*inset)continue;
       const offsets=[
@@ -361,11 +385,14 @@
         [gap,-gap-rowH/3],[-gap-width,-gap-rowH/3],[gap,gap-rowH*2/3],[-gap-width,gap-rowH*2/3],
       ];
       for(const [dx,dy] of offsets){
-        const x=p.x+dx,y=p.y+dy,right=x+width,bottom=y+rowH;
+        const x=pinned(p)?clamp(p.x+dx,b.l+inset,b.r-inset-width):p.x+dx;
+        const y=pinned(p)?clamp(p.y+dy,b.t+inset,b.b-inset-rowH):p.y+dy;
+        const right=x+width,bottom=y+rowH;
         if(x<b.l+inset||y<b.t+inset||right>b.r-inset||bottom>b.b-inset)continue;
         if(used.some(t=>x<t.right+3&&right>t.x-3&&y<t.bottom+2&&bottom>t.y-2))continue;
-        if(packed.some(z=>{
-          if(z===p||z.dim||!z.radius)return false;
+        // Non-label-eligible faint rings should not crowd out object names.
+        if(!pinned(p)&&ranked.some(z=>{
+          if(z===p||!z.radius)return false;
           const xx=clamp(z.x,x,right),yy=clamp(z.y,y,bottom);
           return (z.x-xx)**2+(z.y-yy)**2<(z.radius+2)**2;
         }))continue;
@@ -449,7 +476,7 @@
     if(aHybrid&&aBreak>=b.l&&aBreak<=b.r)seg(aBreak,b.t,aBreak,b.b,heavy,[4,3]);
     if(!isQ&&iHybrid&&iBreak>=b.t&&iBreak<=b.b)seg(b.l,iBreak,b.r,iBreak,heavy,[4,3]);
     const matched=new Set(shown.map(r=>r.id));
-    const contenders=state.cls&&state.query?data.filter(r=>withinSizeSample(r)&&state.query.test(r)):shown;
+    const contenders=state.cls&&state.query?data.filter(r=>state.query.test(r)):shown;
     const packed=[];
     for(const r of contenders){
       const value=r[yf];if(r[xf]==null||value==null)continue;
@@ -519,7 +546,7 @@
       }
       ctx.globalAlpha=1;
     }
-    sizeLabelRects=drawSizeLabels(ctx,packed,b,v,narrow);
+    sizeLabelRects=drawSizeLabels(ctx,packed,b,narrow);
     canvas.dataset.sizeLabels=JSON.stringify(sizeLabelRects);
     canvas.dataset.markerMode=state.scaleH?"H-outline":"standard";
     canvas.dataset.instabilityMarks=String(crossCount);

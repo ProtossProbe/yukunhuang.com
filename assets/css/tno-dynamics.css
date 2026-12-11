@@ -77,6 +77,8 @@ html[data-theme="dark"] .tno-guide:hover,html[data-theme="dark"] .tno-guide:focu
 html[data-theme="dark"] #tno-dynamics-tool {--tno-sednoid:#F7C66B;}
 
 .tno-selected-fields {display:grid;gap:.17rem;}
+.tno-object-sources {display:flex;flex-wrap:wrap;gap:0 .85rem;margin-top:.18rem;}
+.tno-object-sources a {text-decoration:underline;text-underline-offset:.15em;}
 .tno-size-note {margin:.4rem 0 .1rem;color:var(--text-muted);font-size:.78rem;}
 .tno-swatch.hollow {background:none;border:1.35px solid var(--dot-color);}
 
