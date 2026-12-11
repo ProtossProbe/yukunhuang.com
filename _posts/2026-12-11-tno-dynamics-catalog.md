@@ -34,7 +34,7 @@ wide: true
   <p id="tno-query-error" class="tno-query-error" aria-live="polite"></p>
 
   <div class="tool-status"><span id="tno-count" aria-live="polite">Loading catalog…</span></div>
-  <figure class="tool-plot tno-figure">
+  <figure class="tool-plot tno-figure" id="tno-figure">
     <div class="tno-plot-head">
       <div class="seg" role="group" aria-label="Plot axes">
         <button type="button" data-plot="q" aria-pressed="true">a–q</button>
@@ -42,6 +42,7 @@ wide: true
         <button type="button" data-plot="qi" aria-pressed="false">q–i</button>
       </div>
       <span id="tno-plot-hint">Linear to 100 au; logarithmic thereafter.</span>
+      <button type="button" id="tno-fullscreen" aria-pressed="false" aria-controls="tno-figure">Fullscreen</button>
     </div>
     <div class="tno-chart-controls">
       <label class="tno-only"><input type="checkbox" id="tno-scale-h" aria-describedby="tno-size-note"> Scale by H</label>
@@ -52,7 +53,7 @@ wide: true
       </div>
     </div>
 
-    <p class="tno-size-note" id="tno-size-note" hidden>Name labels prioritize 2023 KQ14 and officially named minor planets. Other objects need H ≤ 4.5. Circle radius scales with estimated diameter, without clipping; uses published albedo when available, or 10% otherwise.</p>
+    <p class="tno-size-note" id="tno-size-note" hidden>Name labels prioritize seven highlighted objects and officially named minor planets. Other objects need H ≤ 4.5. Circle radius scales with estimated diameter, without clipping; uses published albedo when available, or 10% otherwise.</p>
     <div class="tno-plot-wrap">
       <canvas id="tno-plot" role="img" aria-label="Scatter plot of nominal barycentric perihelion against semimajor axis"></canvas>
       <button type="button" class="tno-knee tno-knee-a" id="tno-knee-a" role="slider" aria-label="Semimajor-axis linear to logarithmic breakpoint" aria-orientation="horizontal" aria-valuemin="25" aria-valuemax="3000" aria-valuenow="100" title="Drag to move the semimajor-axis break" hidden></button>
@@ -64,6 +65,7 @@ wide: true
     <div id="tno-guide-status" class="tno-guide-status" aria-live="polite"></div>
     <div id="tno-legend" class="tno-legend" aria-label="Plot legend"></div>
   </figure>
+  <dialog id="tno-fullscreen-dialog" aria-label="Fullscreen orbit plot"></dialog>
   <div id="tno-selection" class="tno-selection" hidden></div>
   <noscript><p>The interactive view needs JavaScript. You can <a href="{{ '/download/tno-dynamics/tno_dynamics_catalog.csv' | relative_url }}">download the CSV</a> without it.</p></noscript>
 </div>
@@ -72,6 +74,6 @@ wide: true
 
 - **Epoch and sample.** The catalog includes 3,707 JPL SBDB entries plus one separately integrated nominal Pluto–Charon barycenter. The plotted values are the nominal barycentric elements at the fixed analysis epoch, 2036-12-11 00:00 UTC. These are propagated values, not JPL observed orbits as of 2036. The CSV preserves the JPL orbit-solution date and reported formal uncertainties with their own epoch. The sample depends on catalog selection and fit availability; it is not an observationally complete census.
 - **Dynamical classes.** The classification uses the broad [Gladman et al. (2008) framework](https://web.gps.caltech.edu/~mbrown/out/kbbook/Chapters/Gladman_Nomenclature.pdf). The provisional resonance label requires **more than 50%** of the 960 pooled clone-windows to have a 500 kyr running mean semimajor axis within ±0.02 au of the same nominal Neptune resonance. This pools 96 windows for each of ten clones, equally; the nominal orbit is assessed separately and does not count toward the threshold. The grid tests 237 reduced ratios with p ≤ 60, q ≤ 12, and |p−q| ≤ 25 (p:q is orbital period ratio; this q is not perihelion). It flags 1,343 objects. Separately, Pluto is classified 3:2 by direct libration of its resonant angle over the 10 Myr nominal DE440 integration; it has no SBDB covariance-clone or 960-window statistic. Plot guides show nominal locations at Neptune a = 30.07 au for ratios represented by an object in the current view; the screen uses time-dependent Neptune locations. The windows overlap: the fraction is a screening statistic, not a probability. This screen does **not** confirm resonant-angle libration. A nearly constant a can pass near a high-order commensurability without libration; the screen can also miss known or intermittent resonators. A different class in this catalog does not rule out libration. The plot groups Main and Inner Classical as Classical; the CSV preserves the original subclasses and gives the basis of each label. In 22 cases in neither the Comet nor the Centaur class, a verified nominal escape is the explicit fallback for a Scattering label.
-- **Sednoids.** Gold diamonds mark the independently flagged sednoids in the standard view; their dynamical class remains listed.
+- **Sednoids.** Gold diamonds in the standard view and gold circles in size mode mark the independently flagged sednoids; their dynamical class remains listed.
 - **Strict instability.** A marker is flagged only if the nominal orbit and all 10 clones give valid unbound outcomes during the 10 Myr integration. Partial unbinding or missing/invalid cases do not meet this strict flag. The CSV lists these separately; the strict clone-based flag is not evaluated for Pluto.
-- **Photometry.** Except for Pluto, the column <em>H</em> is the [JPL SBDB](https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html) catalog magnitude as returned, not a red-band conversion. Pluto uses a published V-band H and matching albedo for Pluto alone, not the combined Pluto–Charon light. Missing magnitudes are not estimated. When Scale by H is on, the diameter proxy is D = 1329 km × 10<sup>−H/5</sup> / √p<sub>V</sub>. It uses curated published optical geometric albedos where available, or 0.10 otherwise. These are photometric estimates, not measured diameters. Select an object to see the adopted albedo and its source. The <a href="{{ '/download/tno-dynamics/tno_dynamics_albedos.json' | relative_url }}">albedo references</a> are separate from the unchanged JPL CSV. The largest estimated diameter in the full catalog maps to a 28-pixel radius. All radii are directly proportional to estimated diameter, with no lower or upper clipping. The shared scale stays fixed when filtering or zooming. Size mode keeps the same objects and filters as the standard view. Objects without H have no size ring but remain searchable and selectable. 2023 KQ14 is always labeled when its point is visible. Other on-chart labels prioritize officially named minor planets at any magnitude. Other objects are labeled only if H ≤ 4.5 and space allows.
+- **Photometry.** Except for Pluto, the column <em>H</em> is the [JPL SBDB](https://ssd.jpl.nasa.gov/tools/sbdb_lookup.html) catalog magnitude as returned, not a red-band conversion. Pluto uses a published V-band H and matching albedo for Pluto alone, not the combined Pluto–Charon light. Missing magnitudes are not estimated. The diameter proxy is D = 1329 km × 10<sup>−H/5</sup> / √p<sub>V</sub>. It uses curated published optical geometric albedos where available, or 0.10 otherwise. These are photometric estimates, not measured diameters. Select an object to see the adopted albedo and its source. The <a href="{{ '/download/tno-dynamics/tno_dynamics_albedos.json' | relative_url }}">albedo references</a> are separate from the unchanged JPL CSV. The largest estimated diameter in the full catalog maps to a 28-pixel radius. All radii are directly proportional to estimated diameter, with no lower or upper clipping. The shared scale stays fixed when filtering or zooming. Size mode keeps the same objects and filters as the standard view. Objects without H have no size ring but remain searchable and selectable. Seven highlighted objects are always labeled when their points are visible: 2023 KQ14, 2021 RR205, 2014 SR349, 2000 CR105, 2013 SY99, 2008 KV42 and 2012 DR30. Other on-chart labels prioritize officially named minor planets at any magnitude. Other objects are labeled only if H ≤ 4.5 and space allows.

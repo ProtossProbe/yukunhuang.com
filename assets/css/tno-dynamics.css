@@ -92,3 +92,23 @@ html[data-theme="dark"] #tno-dynamics-tool {--tno-sednoid:#F7C66B;}
   .tno-class-short {display:inline;}
   .tool .seg.tno-class-pills button {padding:6px 9px;font-size:.7rem;}
 }
+
+/* The single live figure is moved into the modal only on fullscreen fallback. */
+#tno-fullscreen {font:inherit;font-size:.8rem;color:var(--text);background:var(--bg);border:1px solid var(--line-strong);border-radius:7px;padding:.25rem .5rem;cursor:pointer;}
+#tno-fullscreen:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
+#tno-fullscreen-dialog[open], #tno-figure:fullscreen {
+  box-sizing:border-box;margin:0;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;
+  background:var(--bg);color:var(--text);padding:0;overflow:auto;
+}
+#tno-fullscreen-dialog::backdrop {background:var(--bg);}
+#tno-fullscreen-dialog .tno-figure, #tno-figure:fullscreen, #tno-figure.tno-fullscreen-fixed {
+  box-sizing:border-box;display:flex;flex-direction:column;gap:5px;margin:0;min-height:0;
+  height:100%;width:100%;max-width:none;border:0;border-radius:0;
+  background:var(--bg);color:var(--text);padding:12px;overflow:auto;
+  padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right))
+    max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+}
+#tno-figure.tno-fullscreen-fixed {position:fixed;inset:0;z-index:2147483646;height:100dvh;}
+#tno-figure.tno-expanded .tno-plot-wrap {flex:1 0 205px;min-height:205px;}
+#tno-figure.tno-expanded #tno-plot {width:100%;height:100%;}
+#tno-figure.tno-expanded .tno-plot-head {margin-bottom:2px;}
