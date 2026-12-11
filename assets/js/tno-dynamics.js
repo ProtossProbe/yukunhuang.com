@@ -33,12 +33,12 @@
   const fmt=(n)=>nf.format(n);
   const hSummary=(r)=>"H "+ff(r.H,2)+(r.H==null?"":" mag"+(r.albedo?.source_H_mag!=null?" (published V)":""));
   const orbitSummary=(r)=>"a "+ff(r.a,1)+" au · q "+ff(r.q,1)+" au · i "+ff(r.i,0)+"°";
-  const resonanceEvidence=(r)=>{
-    if(r.dynamical_class!=="Resonant")return "";
-    if(r.mean_a_status==="nominal_angle_verified_no_covariance")return "Nominal resonance verified by libration; no covariance-clone statistic";
-    return r.mean_a_pooled_window_hits&&r.mean_a_pooled_window_total?
-      esc(r.mean_a_pooled_window_hits+"/"+r.mean_a_pooled_window_total)+" mean-a matched windows (libration not tested)":"";
-  };
+  function resonanceLabel(r){
+    const ratio=r.neptune_resonance_ratio;
+    if(r.dynamical_class!=="Resonant"||!ratio)return "";
+    const hits=numeric(r.mean_a_pooled_window_hits), total=numeric(r.mean_a_pooled_window_total);
+    return esc(ratio)+(hits!=null&&total>0?" ("+Math.round(100*hits/total)+"%)":"");
+  }
   let maxDiameter=1;
   let data=[],shown=[],points=[],sizeLabelRects=[],bounds=null,domain={a:[25,3000],q:[0,90]},loadError=false;
 
@@ -149,11 +149,13 @@
     return {test:r=>clauses.every(fn=>fn(r)),hard,message:""};
   }
   const withinSizeSample=(r)=>!state.scaleH||r.H!=null&&r.H<=4.5;
+  const matchesClass=(r)=>!state.cls||
+    (state.cls==="Sednoid"?r.sednoid:state.cls===classGroup(r.dynamical_class));
   function filter(){
     state.query=parseQuery(state.q);
     queryError.textContent=state.query.message;
     input.setAttribute("aria-invalid",String(Boolean(state.query.message)));
-    shown=data.filter(r=>withinSizeSample(r)&&(!state.cls||(state.cls==="__none__"?!r.dynamical_class:state.cls===classGroup(r.dynamical_class)))&&
+    shown=data.filter(r=>withinSizeSample(r)&&matchesClass(r)&&
       (!state.ratio||r.neptune_resonance_ratio===state.ratio)&&state.query.test(r));
     if(state.selected!=null&&!shown.some(r=>r.id===state.selected))state.selected=null;
   }
@@ -164,8 +166,8 @@
     const r=state.selected==null?null:data[state.selected];
     selection.hidden=!r;
     selection.innerHTML=r?'<div class="tno-selected-fields"><span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
-      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(resonanceEvidence(r)?" · "+resonanceEvidence(r):"")+(r.unstable?' · Strict instability':'')+
-      '</span><span>'+orbitSummary(r)+'</span><span>'+hSummary(r)+'</span>'+(state.scaleH?'<span>'+sizeDetails(r,true)+'</span>':'')+'</div><button type="button" data-clear>Clear selection</button>':"";
+      (resonanceLabel(r)?" "+resonanceLabel(r):"")+(r.unstable?' · Strict instability':'')+
+      '</span><span>'+orbitSummary(r)+'</span><span>'+hSummary(r)+'</span>'+(state.scaleH?sizeDetails(r,true):'')+'</div><button type="button" data-clear>Clear selection</button>':"";
 
   }
 
@@ -201,13 +203,17 @@
   const xp=(v)=>isQx()?qp(v):ap(v), xi=(u)=>isQx()?qi(u):ai(u);
   const yp=(v)=>yField()==="q"?qp(v):ip(v), yi=(u)=>yField()==="q"?qi(u):ii(u);
   const diameter=(r)=>r.H==null?null:1329*10**(-r.H/5)/Math.sqrt(r.albedo?.p_v??.10);
+  function displayDiameter(D){
+    if(!Number.isFinite(D))return "— (no H)";
+    const rounded=Math.round(D/100)*100;
+    return D>0&&rounded===0?"&lt;100 km":"≈ "+fmt(rounded)+" km";
+  }
   function sizeDetails(r,link=false){
-    const D=diameter(r);
-    if(!Number.isFinite(D))return "Estimated diameter — (no H)";
-    if(!r.albedo)return "Estimated diameter ≈ "+fmt(Math.round(D))+" km · pᵥ = 0.10 (assumed)";
+    const size="<span>Estimated diameter "+displayDiameter(diameter(r))+"</span>";
+    if(!r.albedo)return size;
     const source=esc(r.albedo.source);
-    return "Estimated diameter ≈ "+fmt(Math.round(D))+" km · pᵥ = "+String(r.albedo.p_v)+" ("+
-      (link?'<a href="'+esc(r.albedo.url)+'">'+source+"</a>":source)+")";
+    return size+"<span>pᵥ = "+String(r.albedo.p_v)+" ("+
+      (link?'<a href="'+esc(r.albedo.url)+'">'+source+"</a>":source)+")</span>";
   }
   // Normalize once to the full catalog: radius is exactly proportional to D.
   const sizeRadius=(r)=>{
@@ -238,20 +244,15 @@
     setView(x,x+dx,y,y+dy);tip.hidden=true;renderPlot();
   }
   function resetZoom(){views[state.plot]=full();tip.hidden=true;renderPlot();}
-  function fitRatio(){
+  function fitMatches(){
     const xf=xField(),yf=yField();
     const candidates=shown.filter(r=>r[xf]!=null&&r[yf]!=null);
-    if(!state.ratio){resetZoom();return;}
-    if(!candidates.length){
-      const g=guideGrid.find(g=>g.id===state.ratio);
-      if(g&&!isQx()){const x=ap(g.a);setView(x-.085,x+.085,0,1);renderPlot();}
-      else resetZoom();
-      return;
-    }
+    if(!candidates.length)return false;
     const us=candidates.map(r=>xp(r[xf])),vs=candidates.map(r=>yp(r[yf]));
     const x0=Math.min(...us),x1=Math.max(...us),y0=Math.min(...vs),y1=Math.max(...vs);
     const hx=Math.max(.0375,(x1-x0)*.65+.004),hy=Math.max(.11,(y1-y0)*.63+.004);
-    setView((x0+x1)/2-hx,(x0+x1)/2+hx,(y0+y1)/2-hy,(y0+y1)/2+hy);renderPlot();
+    setView((x0+x1)/2-hx,(x0+x1)/2+hx,(y0+y1)/2-hy,(y0+y1)/2+hy);
+    tip.hidden=true;renderPlot();return true;
   }
   function compactTicks(lo,hi,n){
     if(hi-lo<=1e-10*Math.max(1,Math.abs(lo),Math.abs(hi)))return [];
@@ -323,7 +324,7 @@
       if(!button){
         button=document.createElement("button");
         button.type="button";button.className="tno-guide";button.dataset.guide=g.id;
-        button.textContent=g.id;button.addEventListener("click",()=>chooseRatio(g.id,g));
+        button.textContent=g.id;button.addEventListener("click",()=>chooseRatio(g.id));
         labels.set(g.id,button);guideLayer.append(button);
       }
       button.setAttribute("aria-pressed",String(state.ratio===g.id));
@@ -333,25 +334,15 @@
     }
     canvas.dataset.guideCount=String(placed.length);
   }
-  function chooseRatio(id,g=guideGrid.find(value=>value.id===id)){
-    ratio.querySelector("[data-empty-guide]")?.remove();
+  function chooseRatio(id){
     state.ratio=id;
     guideStatus.textContent="";
     if(id){
-      state.cls="Resonant";cls.value="Resonant";ratioWrap.hidden=false;
-      if(!ratioCounts.has(id)){
-        const empty=new Option(id+" (no catalog matches)",id);
-        empty.dataset.emptyGuide="1";ratio.add(empty);
-      }
+      state.cls="Resonant";updateClassButtons();ratioWrap.hidden=false;
     }
     ratio.value=id;
     update();
-    if(g&&id&&!shown.length&&!isQx()){
-      const center=ap(g.a);
-      setView(center-.085,center+.085,0,1);renderPlot();
-      guideStatus.textContent=id+" nominal guide: "+g.a.toFixed(2)+" au. "+
-        (ratioCounts.has(id)?"No objects match the current filters.":"No classified objects at this ratio.");
-    }else fitRatio();
+    if(!fitMatches()&&id)guideStatus.textContent="No "+id+" objects match the current filters.";
   }
   function drawSizeLabels(ctx,packed,b,view,narrow){
     if(!state.scaleH)return [];
@@ -458,7 +449,7 @@
     if(aHybrid&&aBreak>=b.l&&aBreak<=b.r)seg(aBreak,b.t,aBreak,b.b,heavy,[4,3]);
     if(!isQ&&iHybrid&&iBreak>=b.t&&iBreak<=b.b)seg(b.l,iBreak,b.r,iBreak,heavy,[4,3]);
     const matched=new Set(shown.map(r=>r.id));
-    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>withinSizeSample(r)&&state.query.test(r)):shown;
+    const contenders=state.cls&&state.query?data.filter(r=>withinSizeSample(r)&&state.query.test(r)):shown;
     const packed=[];
     for(const r of contenders){
       const value=r[yf];if(r[xf]==null||value==null)continue;
@@ -555,11 +546,30 @@
   function update(){tip.hidden=true;filter();renderStatus();renderPlot();}
   input.addEventListener("input",()=>{state.q=input.value;update();});
   input.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&shown.length===1){ev.preventDefault();pick(shown[0].id);}});
-  cls.addEventListener("change",()=>{
-    const oldRatio=state.ratio;
-    state.cls=cls.value;state.ratio="";ratio.querySelector("[data-empty-guide]")?.remove();ratio.value="";ratioWrap.hidden=state.cls!=="Resonant";guideStatus.textContent="";
-    if(oldRatio){views.q=full();views.i=full();views.qi=full();}
-    update();
+  function updateClassButtons(){
+    for(const button of cls.querySelectorAll("button[data-class]"))
+      button.setAttribute("aria-pressed",String(button.dataset.class===state.cls));
+  }
+  function chooseClass(value){
+    const requested=state.cls===value?"":value;
+    state.cls=requested;state.ratio="";ratio.value="";ratioWrap.hidden=requested!=="Resonant";guideStatus.textContent="";
+    if(!requested){views.q=full();views.i=full();views.qi=full();}
+    updateClassButtons();update();
+    if(requested&&fitMatches()){
+      for(const name of Object.keys(views))if(name!==state.plot)views[name]=full();
+    }
+  }
+  cls.addEventListener("click",ev=>{
+    const button=ev.target.closest("button[data-class]");
+    if(button&&cls.contains(button))chooseClass(button.dataset.class);
+  });
+  cls.addEventListener("keydown",ev=>{
+    if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Home","End"].includes(ev.key))return;
+    const buttons=[...cls.querySelectorAll("button[data-class]")], index=buttons.indexOf(ev.target);
+    if(index<0)return;
+    const step=ev.key==="ArrowLeft"||ev.key==="ArrowUp"?-1:1;
+    const next=ev.key==="Home"?0:ev.key==="End"?buttons.length-1:(index+step+buttons.length)%buttons.length;
+    ev.preventDefault();buttons[next].focus();
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
   sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;sizeHint.hidden=!state.scaleH;renderLegend();update();});
@@ -569,7 +579,7 @@
     tool.querySelectorAll("[data-plot]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
 
     canvas.setAttribute("aria-label",state.plot==="q"?"Scatter plot of nominal barycentric perihelion against semimajor axis":isQx()?"Scatter plot of nominal barycentric inclination against perihelion":"Scatter plot of nominal barycentric inclination against semimajor axis");
-    tip.hidden=true;if(state.ratio&&views[state.plot].x0===0&&views[state.plot].x1===1)fitRatio();else renderPlot();
+    tip.hidden=true;if(!state.cls||views[state.plot].x0!==0||views[state.plot].x1!==1||!fitMatches())renderPlot();
   }));
   function relative(ev){
     const p=canvas.getBoundingClientRect(),b=bounds;
@@ -588,8 +598,8 @@
     const p=nearest(ev);if(!p){tip.hidden=true;return;}
     const r=p.r;
     tip.innerHTML="<strong>"+esc(r.display_name)+"</strong><span>"+esc(displayClass(r.dynamical_class))+
-      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(r.sednoid?" · Sednoid":"")+(r.unstable?" · Strict instability":"")+"</span>"+
-      (resonanceEvidence(r)?"<span>"+resonanceEvidence(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span><span>"+hSummary(r)+"</span>"+(state.scaleH?"<span>"+sizeDetails(r)+"</span>":"");
+      (resonanceLabel(r)?" "+resonanceLabel(r):"")+(r.sednoid?" · Sednoid":"")+(r.unstable?" · Strict instability":"")+"</span>"+
+      "<span>"+orbitSummary(r)+"</span><span>"+hSummary(r)+"</span>"+(state.scaleH?sizeDetails(r):"");
     tip.hidden=false;tip.style.transform="translate("+Math.max(0,Math.min(p.x+11,canvas.clientWidth-tip.offsetWidth-4))+"px,"+Math.max(0,p.y-tip.offsetHeight-9)+"px)";
   }
   canvas.addEventListener("wheel",ev=>{
@@ -677,9 +687,10 @@
     maxDiameter=Math.max(1,...data.map(diameter).filter(Number.isFinite));
     domain={a:[Math.min(25,...data.filter(r=>r.a!=null).map(r=>Math.floor(r.a))),Math.max(3000,...data.filter(r=>r.a!=null).map(r=>Math.ceil(r.a/100)*100))],
       q:[0,Math.max(90,...data.filter(r=>r.q!=null).map(r=>Math.ceil(r.q/10)*10))]};
-    const present=[...new Set(data.map(r=>classGroup(r.dynamical_class)))].sort();
-    cls.innerHTML='<option value="">All classes</option>'+present.filter(Boolean).map(k=>'<option value="'+esc(k)+'">'+esc(displayClass(k))+'</option>').join("")+
-      (present.includes("")?'<option value="__none__">No class assigned</option>':"");
+    const pills=[["Classical","Cla."],["Resonant","Res."],["Detached","Det."],["Scattering","Sca."],["Sednoid","Sed."]];
+    cls.innerHTML=pills.map(([key,short])=>'<button type="button" data-class="'+esc(key)+'" aria-label="'+esc(key)+'" title="'+esc(key)+'" aria-pressed="false">'+
+      '<span class="tno-class-full">'+esc(key)+'</span><span class="tno-class-short" aria-hidden="true">'+esc(short)+'</span></button>').join("");
+    updateClassButtons();
     minKnee.a=domain.a[0];maxKnee.a=domain.a[1];
     const rc=ratioCounts;
     for(const r of data)if(r.dynamical_class==="Resonant"&&r.neptune_resonance_ratio)rc.set(r.neptune_resonance_ratio,(rc.get(r.neptune_resonance_ratio)||0)+1);

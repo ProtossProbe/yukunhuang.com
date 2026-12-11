@@ -65,7 +65,7 @@
 
 .tno-knee {z-index:2;}
 
-.tno-query-help,.tno-query-error {margin:.35rem 0 .8rem;font-size:.86rem;color:var(--text-muted);}
+.tno-query-error {margin:.35rem 0 .8rem;font-size:.86rem;color:var(--text-muted);}
 .tno-query-error {color:var(--text);font-weight:650;}
 .tno-query-error:empty {display:none;}
 #tno-query[aria-invalid="true"] {outline:2px solid #E72C2C;outline-offset:1px;}
@@ -79,3 +79,14 @@ html[data-theme="dark"] #tno-dynamics-tool {--tno-sednoid:#F7C66B;}
 .tno-selected-fields {display:grid;gap:.17rem;}
 .tno-size-note {margin:.4rem 0 .1rem;color:var(--text-muted);font-size:.78rem;}
 .tno-swatch.hollow {background:none;border:1.35px solid var(--dot-color);}
+
+.tool .seg.tno-class-pills {flex-wrap:wrap;max-width:100%;min-width:0;gap:3px;justify-content:flex-start;}
+.tool .seg.tno-class-pills button {white-space:nowrap;}
+.tno-class-short {display:none;}
+.tool .seg.tno-class-pills button:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+@media(max-width:620px) {
+  .tool .seg.tno-class-pills {border-radius:99px;}
+  .tno-class-full {display:none;}
+  .tno-class-short {display:inline;}
+  .tool .seg.tno-class-pills button {padding:6px 9px;font-size:.7rem;}
+}

@@ -23,14 +23,14 @@ wide: true
     <label class="tool-search">
       <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
       <span class="sr-only">Search by designation, resonance, or class</span>
-      <input type="search" id="tno-query" aria-describedby="tno-query-help tno-query-error" placeholder="Search e.g. 2026 ED138, 3:2, detached" autocomplete="off" spellcheck="false">
+      <input type="search" id="tno-query" aria-describedby="tno-query-help tno-query-error" placeholder="Pluto · 3:2 · a &gt; 100 · H &lt; 3" autocomplete="off" spellcheck="false">
       <kbd>/</kbd>
     </label>
-    <label class="tno-select">Class <select id="tno-class"><option value="">All classes</option></select></label>
+    <div class="seg tno-class-pills" id="tno-class" role="group" aria-label="Dynamical class"></div>
     <label class="tno-select" id="tno-ratio-wrap" hidden>Resonance <select id="tno-ratio"><option value="">All ratios</option></select></label>
 
   </div>
-  <p id="tno-query-help" class="tno-query-help">Search a name or exact ratio (<code>3:2</code>), or enter orbital cuts such as <code>a &gt; 200</code> and <code>100 &lt; a &lt; 200</code>. Combine conditions with commas: <code>50 &lt; a &lt; 80, 40 &lt; q &lt; 50, 50 &lt; i &lt; 60</code>. Use au for a and q, degrees for i. For JPL absolute magnitude try <code>H &lt; 3</code> or <code>1 &lt; H &lt; 5</code>.</p>
+  <span id="tno-query-help" class="sr-only">Search by object name, exact resonance ratio, or numeric cuts. Use commas to combine conditions.</span>
   <p id="tno-query-error" class="tno-query-error" aria-live="polite"></p>
 
   <div class="tool-status"><span id="tno-count" aria-live="polite">Loading catalog…</span></div>
