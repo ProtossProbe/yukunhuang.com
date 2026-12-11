@@ -1,0 +1,189 @@
+[
+  {
+    "designation": "136199",
+    "spk_id": "20136199",
+    "p_v": 0.96,
+    "p_v_sigma_minus": 0.04,
+    "p_v_sigma_plus": 0.09,
+    "source": "Sicardy et al. (2011)",
+    "url": "https://doi.org/10.1038/nature10550",
+    "method": "Stellar occultation and photometry",
+    "photometry_scope": "Primary"
+  },
+  {
+    "designation": "136108",
+    "spk_id": "20136108",
+    "p_v": 0.51,
+    "p_v_sigma_minus": 0.02,
+    "p_v_sigma_plus": 0.02,
+    "source": "Ortiz et al. (2017)",
+    "url": "https://doi.org/10.1038/nature24051",
+    "method": "Stellar occultation and photometry; projected shape",
+    "photometry_scope": "Primary occultation limb; catalog H may include moons/ring"
+  },
+  {
+    "designation": "136472",
+    "spk_id": "20136472",
+    "p_v": 0.77,
+    "p_v_sigma_minus": 0.03,
+    "p_v_sigma_plus": 0.03,
+    "source": "Ortiz et al. (2012)",
+    "url": "https://doi.org/10.1038/nature11597",
+    "method": "Stellar occultation and photometry",
+    "photometry_scope": "Primary projected limb"
+  },
+  {
+    "designation": "225088",
+    "spk_id": "20225088",
+    "p_v": 0.14,
+    "p_v_sigma_minus": 0.01,
+    "p_v_sigma_plus": 0.01,
+    "source": "Kiss et al. (2019)",
+    "url": "https://doi.org/10.1016/j.icarus.2019.03.013",
+    "method": "Preferred thermophysical solutions 3b and 3d; shape/pole model dependence",
+    "photometry_scope": "Primary model; catalog H may include satellite"
+  },
+  {
+    "designation": "50000",
+    "spk_id": "20050000",
+    "p_v": 0.125,
+    "p_v_sigma_minus": 0.038,
+    "p_v_sigma_plus": 0.038,
+    "source": "Margoti et al. (2026)",
+    "url": "https://doi.org/10.3847/1538-4357/ae907e",
+    "method": "Multi-epoch stellar occultations and adopted H_V; older Braga-Ribas et al. 2013 estimate .109 ± .007",
+    "photometry_scope": "Primary fit; catalog H may include satellite/rings"
+  },
+  {
+    "designation": "90482",
+    "spk_id": "20090482",
+    "p_v": 0.231,
+    "p_v_sigma_minus": 0.011,
+    "p_v_sigma_plus": 0.018,
+    "source": "Fornasier et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201321329",
+    "method": "Herschel plus Spitzer including SPIRE",
+    "photometry_scope": "Orcus–Vanth effective unresolved thermal albedo"
+  },
+  {
+    "designation": "90377",
+    "spk_id": "20090377",
+    "p_v": 0.336,
+    "p_v_sigma_minus": 0.072,
+    "p_v_sigma_plus": 0.072,
+    "source": "Pál et al. (2012)",
+    "url": "https://www2.mps.mpg.de/homes/rengel/aa18874-12-1.pdf",
+    "method": "Herschel thermal photometry",
+    "photometry_scope": "Effective single-body thermal model"
+  },
+  {
+    "designation": "120347",
+    "spk_id": "20120347",
+    "p_v": 0.047,
+    "p_v_sigma_minus": 0.003,
+    "p_v_sigma_plus": 0.005,
+    "source": "Fornasier et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201321329",
+    "method": "Herschel plus Spitzer including SPIRE",
+    "photometry_scope": "Salacia–Actaea effective unresolved thermal albedo"
+  },
+  {
+    "designation": "174567",
+    "spk_id": "20174567",
+    "p_v": 0.099,
+    "p_v_sigma_minus": 0.002,
+    "p_v_sigma_plus": 0.002,
+    "source": "Souami et al. (2020)",
+    "url": "https://www.aanda.org/articles/aa/pdf/2020/11/aa38526-20.pdf",
+    "method": "Multichord stellar occultation and V photometry",
+    "photometry_scope": "Primary occultation limb"
+  },
+  {
+    "designation": "20000",
+    "spk_id": "20020000",
+    "p_v": 0.127,
+    "p_v_sigma_minus": 0.042,
+    "p_v_sigma_plus": 0.04,
+    "source": "Lellouch et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201322047",
+    "method": "Spitzer and Herschel thermometry; effective projected area",
+    "photometry_scope": "Unresolved thermal model"
+  },
+  {
+    "designation": "307261",
+    "spk_id": "20307261",
+    "p_v": 0.1,
+    "p_v_sigma_minus": 0.025,
+    "p_v_sigma_plus": 0.025,
+    "source": "Rommel et al. (2023)",
+    "url": "https://doi.org/10.1051/0004-6361/202346892",
+    "method": "Multi-chord stellar occultation and V photometry",
+    "photometry_scope": "Instantaneous projected area, not a rotational mean"
+  },
+  {
+    "designation": "55565",
+    "spk_id": "20055565",
+    "p_v": 0.112,
+    "p_v_sigma_minus": 0.011,
+    "p_v_sigma_plus": 0.012,
+    "source": "Vilenius et al. (2014)",
+    "url": "https://doi.org/10.1051/0004-6361/201322416",
+    "method": "Spitzer plus Herschel",
+    "photometry_scope": "Unresolved thermal model"
+  },
+  {
+    "designation": "541132",
+    "spk_id": "20541132",
+    "p_v": 0.21,
+    "p_v_sigma_minus": 0.05,
+    "p_v_sigma_plus": 0.03,
+    "source": "Buie et al. (2020)",
+    "url": "https://doi.org/10.3847/1538-3881/ab8630",
+    "method": "Single-chord occultation, nearby nondetection, circular profile, adopted H_V=5.6",
+    "photometry_scope": "Model-dependent inference, not independently measured pV and H"
+  },
+  {
+    "designation": "55637",
+    "spk_id": "20055637",
+    "p_v": 0.107,
+    "p_v_sigma_minus": 0.008,
+    "p_v_sigma_plus": 0.008,
+    "source": "Fornasier et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201321329",
+    "method": "Herschel plus Spitzer including SPIRE",
+    "photometry_scope": "Uni (2002 UX25) effective unresolved thermal albedo"
+  },
+  {
+    "designation": "28978",
+    "spk_id": "20028978",
+    "p_v": 0.141,
+    "p_v_sigma_minus": 0.011,
+    "p_v_sigma_plus": 0.011,
+    "source": "Lellouch et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201322047",
+    "method": "Herschel plus Spitzer unresolved thermal model",
+    "photometry_scope": "Effective size under unresolved photometry"
+  },
+  {
+    "designation": "84522",
+    "spk_id": "20084522",
+    "p_v": 0.115,
+    "p_v_sigma_minus": 0.033,
+    "p_v_sigma_plus": 0.047,
+    "source": "Fornasier et al. (2013)",
+    "url": "https://doi.org/10.1051/0004-6361/201321329",
+    "method": "Herschel plus Spitzer unresolved thermal model",
+    "photometry_scope": "Effective projected-area albedo"
+  },
+  {
+    "designation": "2014 UZ224",
+    "spk_id": "50760674",
+    "p_v": 0.131,
+    "p_v_sigma_minus": 0.0277849,
+    "p_v_sigma_plus": 0.0385876,
+    "source": "Gerdes et al. (2017)",
+    "url": "https://lss.fnal.gov/archive/2017/pub/fermilab-pub-17-027-ae.pdf",
+    "method": "ALMA thermal; quoted stats and systematics combined in quadrature",
+    "photometry_scope": "Effective spherical model; uncertainty components stat −.024/+.033 sys −.014/+.020"
+  }
+]

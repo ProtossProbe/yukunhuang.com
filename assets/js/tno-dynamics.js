@@ -5,7 +5,7 @@
   if(!tool) return;
   const $=(s)=>tool.querySelector(s);
   const queryError=$("#tno-query-error"), input=$("#tno-query"), cls=$("#tno-class");
-  const count=$("#tno-count");
+  const count=$("#tno-count"), sizeToggle=$("#tno-scale-h"), sizeHint=$("#tno-size-note");
   const guideLayer=$("#tno-guides"), guideStatus=$("#tno-guide-status"), ratio=$("#tno-ratio"),ratioWrap=$("#tno-ratio-wrap"),aHandle=$("#tno-knee-a"),iHandle=$("#tno-knee-i");
   const canvas=$("#tno-plot"), tip=$("#tno-tip"), legend=$("#tno-legend"), selection=$("#tno-selection");
   // OrbitPlotKit palette, with a custom blue for Resonant and purple for Comet.
@@ -21,7 +21,7 @@
   function guideEntry(p,q,a=30.07*(p/q)**(2/3)){
     return {p,q,a,id:p+":"+q};
   }
-  const state={q:"",query:null,cls:"",ratio:"",ka:100,ki:60,plot:"q",selected:null};
+  const state={q:"",query:null,cls:"",ratio:"",ka:100,ki:60,plot:"q",scaleH:false,selected:null};
   const nf=new Intl.NumberFormat("en-US");
   const classGroup=(s)=>["Main Classical","Inner Classical","Outer Classical"].includes(s)?"Classical":s==="Cometary Dynamics"?"Comet":s==="Scattering Disk"?"Scattering":s;
   const displayClass=(s)=>classGroup(s)||"—";
@@ -31,8 +31,10 @@
   const esc=(s)=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   const ff=(x,n)=>x==null?"—":Number(x).toFixed(n);
   const fmt=(n)=>nf.format(n);
+  const hSummary=(r)=>"H "+ff(r.H,2)+(r.H==null?"":" mag");
   const orbitSummary=(r)=>"a "+ff(r.a,1)+" AU · q "+ff(r.q,1)+" AU · i "+ff(r.i,0)+"°";
   const pooled=(r)=>r.dynamical_class==="Resonant"&&r.mean_a_pooled_window_hits&&r.mean_a_pooled_window_total?esc(r.mean_a_pooled_window_hits+"/"+r.mean_a_pooled_window_total)+" mean-a matched windows (libration not tested)":"";
+  let maxDiameter=1;
   let data=[],shown=[],points=[],bounds=null,domain={a:[25,3000],q:[0,90]},loadError=false;
 
   function readCsv(s,required) {
@@ -61,20 +63,36 @@
       return Object.fromEntries(keys.map((k,j)=>[k,vs[j]]));
     });
   }
-  function parseCsv(s,metaText) {
+  function albedoIndex(rows){
+    const vetted=new Map(), ids=new Set();
+    for(const entry of rows){
+      if(!entry||typeof entry.designation!=="string"||!/^\d+$/.test(String(entry.spk_id))||
+        !Number.isFinite(entry.p_v)||entry.p_v<=0||typeof entry.source!=="string"||
+        !entry.source||typeof entry.url!=="string"||!entry.url.startsWith("https://"))
+        throw new Error("Invalid public albedo record");
+      if(vetted.has(entry.designation)||ids.has(String(entry.spk_id)))throw new Error("Duplicate public albedo record");
+      vetted.set(entry.designation,entry);ids.add(String(entry.spk_id));
+    }
+    return vetted;
+  }
+  function parseCsv(s,metaText,albedos) {
     const orbital=readCsv(s,["designation","barycentric_a_au","barycentric_q_au","barycentric_i_deg","dynamical_class","unstable_10myr"]);
     const sidecar=readCsv(metaText,["designation","display_name","search_aliases","sednoid"]);
     const joined=new Map(sidecar.map(r=>[r.designation,r]));
     if(joined.size!==sidecar.length||joined.size!==orbital.length||orbital.some(r=>!joined.has(r.designation)))
       throw new Error("Object-name metadata does not match catalog");
+    for(const id of albedos.keys())if(!joined.has(id))throw new Error("Albedo does not match catalog");
     return orbital.map((r,index)=>{
       const m=joined.get(r.designation);
-      const display=m.display_name||r.designation;
+      const name=m.display_name||r.designation;
+      // Numbered minor planets have a numeric catalog designation; comet IDs are not numeric.
+      const display=/^\d+$/.test(r.designation)&&name!==r.designation?"("+r.designation+") "+name:name;
+      const albedo=albedos.get(r.designation)||null;
       const aliases=[r.designation,display,...(m.search_aliases||"").split(";")].map(normalize);
 
       return Object.assign(r,{
         id:index,display_name:display,sednoid:isTrue(m.sednoid),a:numeric(r.barycentric_a_au),q:numeric(r.barycentric_q_au),i:numeric(r.barycentric_i_deg),
-        e:numeric(r.barycentric_e),H:numeric(r.H_mag),resonance_pct:numeric(r.resonance_window_fraction)==null?null:100*numeric(r.resonance_window_fraction),unstable:isTrue(r.unstable_10myr),
+        e:numeric(r.barycentric_e),H:numeric(r.H_mag),albedo,resonance_pct:numeric(r.resonance_window_fraction)==null?null:100*numeric(r.resonance_window_fraction),unstable:isTrue(r.unstable_10myr),
         unbound_clone_count_10myr:numeric(r.unbound_clone_count_10myr),
         search:[...aliases,normalize(displayClass(r.dynamical_class)),r.dynamical_class==="Scattering Disk"?"scatteringdisk":"",normalize(r.neptune_resonance_ratio),isTrue(m.sednoid)?"sednoid":"",r.dynamical_class?"":"noclassunclassified"],
       });
@@ -86,9 +104,9 @@
   };
   function parseQuery(text){
     const clauses=[], num=String.raw`[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?`;
-    const op=String.raw`[<>]=?`, single=new RegExp("^([aqi])\\s*("+op+")\\s*("+num+")$","i");
-    const reverse=new RegExp("^("+num+")\\s*("+op+")\\s*([aqi])$","i");
-    const chain=new RegExp("^("+num+")\\s*("+op+")\\s*([aqi])\\s*("+op+")\\s*("+num+")$","i");
+    const op=String.raw`[<>]=?`, single=new RegExp("^([aqih])\\s*("+op+")\\s*("+num+")$","i");
+    const reverse=new RegExp("^("+num+")\\s*("+op+")\\s*([aqih])$","i");
+    const chain=new RegExp("^("+num+")\\s*("+op+")\\s*([aqih])\\s*("+op+")\\s*("+num+")$","i");
     const bad=(message)=>({test:()=>false,hard:true,message});
     if(!text.trim())return {test:()=>true,hard:false,message:""};
     let hard=false;
@@ -110,9 +128,10 @@
           if(m[2][0]!==m[4][0])return bad("Use a range such as 100 < a < 200, with both signs pointing the same way.");
         }else if(one){field=one[1].toLowerCase();right=[one[2],Number(one[3])];}
         else if(rev){field=rev[3].toLowerCase();left=[Number(rev[1]),rev[2]];}
-        else return bad("Couldn't read “"+raw.trim()+"”. Use a > 200, q > 50, i > 30, or a range like 100 < a < 200.");
+        else return bad("Couldn't read “"+raw.trim()+"”. Use a > 200, q > 50, i > 30, H < 3, or a range like 100 < a < 200.");
         if(left&&!Number.isFinite(left[0])||right&&!Number.isFinite(right[1]))return bad("Enter a finite number for each orbital cut.");
         if(left&&right&&(left[1][0]==="<"&&left[0]>right[1]||left[1][0]===">"&&left[0]<right[1]))return bad("The bounds in this range are reversed.");
+        if(field==="h")field="H";
         hard=true;
         clauses.push(r=>r[field]!=null&&(!left||compare[left[1]](left[0],r[field]))&&(!right||compare[right[0]](r[field],right[1])));
         continue;
@@ -138,20 +157,22 @@
       !shown.length?"No matching objects":fmt(shown.length)+(shown.length===data.length?" objects":(shown.length===1?" match":" matches")+" · "+fmt(data.length)+" total");
     const r=state.selected==null?null:data[state.selected];
     selection.hidden=!r;
-    selection.innerHTML=r?'<span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
-      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(pooled(r)?" · "+pooled(r):"")+' · '+orbitSummary(r)+(r.H==null?'':' · H '+ff(r.H,2))+(r.unstable?' · Strict instability':'')+'</span><button type="button" data-clear>Clear selection</button>':"";
+    selection.innerHTML=r?'<div class="tno-selected-fields"><span><strong>'+esc(r.display_name)+'</strong>'+(r.sednoid?' · Sednoid':'')+' · '+esc(displayClass(r.dynamical_class))+
+      (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(pooled(r)?" · "+pooled(r):"")+(r.unstable?' · Strict instability':'')+
+      '</span><span>'+orbitSummary(r)+'</span><span>'+hSummary(r)+'</span>'+(state.scaleH?'<span>'+sizeDetails(r,true)+'</span>':'')+'</div><button type="button" data-clear>Clear selection</button>':"";
+
   }
 
   function renderLegend(){
     const groups=[...new Set(data.map(r=>classGroup(r.dynamical_class)))];
-    legend.innerHTML=groups.map(k=>'<span class="tno-legend-item"><i class="tno-swatch" style="--dot-color:'+ (colors[k]||colors[""])+'"></i>'+esc(k?displayClass(k):"No class assigned")+'</span>').join("")+
-      (data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch diamond" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
+    legend.innerHTML=groups.map(k=>'<span class="tno-legend-item"><i class="tno-swatch'+(state.scaleH?' hollow':'')+'" style="--dot-color:'+ (colors[k]||colors[""])+'"></i>'+esc(k?displayClass(k):"No class assigned")+'</span>').join("")+
+      (!state.scaleH&&data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch diamond" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
       '<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>';
   }
 
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
   const full=()=>({x0:0,x1:1,y0:0,y1:1});
-  const views={q:full(),i:full()};
+  const views={q:full(),i:full(),qi:full()};
   const minKnee={a:25,i:0},maxKnee={a:3000,i:180};
   const aKneeWeight=()=>((100-domain.a[0])*.35)/(.65*Math.log(domain.a[1]/100));
   const iKneeWeight=(60/.82-60)/120;
@@ -167,8 +188,26 @@
   const ii=(u)=>{
     const k=state.ki,n=u*(k+iKneeWeight*(180-k));return n<=k?n:k+(n-k)/iKneeWeight;
   };
-  const yp=(v)=>state.plot==="q"?(v-domain.q[0])/(domain.q[1]-domain.q[0]):ip(v);
-  const yi=(u)=>state.plot==="q"?domain.q[0]+u*(domain.q[1]-domain.q[0]):ii(u);
+  const qp=(v)=>(v-domain.q[0])/(domain.q[1]-domain.q[0]);
+  const qi=(u)=>domain.q[0]+u*(domain.q[1]-domain.q[0]);
+  const isQx=()=>state.plot==="qi";
+  const xField=()=>isQx()?"q":"a", yField=()=>state.plot==="q"?"q":"i";
+  const xp=(v)=>isQx()?qp(v):ap(v), xi=(u)=>isQx()?qi(u):ai(u);
+  const yp=(v)=>yField()==="q"?qp(v):ip(v), yi=(u)=>yField()==="q"?qi(u):ii(u);
+  const diameter=(r)=>r.H==null?null:1329*10**(-r.H/5)/Math.sqrt(r.albedo?.p_v??.10);
+  function sizeDetails(r,link=false){
+    const D=diameter(r);
+    if(!Number.isFinite(D))return "Estimated diameter — (no H)";
+    if(!r.albedo)return "Estimated diameter ≈ "+fmt(Math.round(D))+" km · pᵥ = 0.10 (assumed)";
+    const source=esc(r.albedo.source);
+    return "Estimated diameter ≈ "+fmt(Math.round(D))+" km · pᵥ = "+String(r.albedo.p_v)+" ("+
+      (link?'<a href="'+esc(r.albedo.url)+'">'+source+"</a>":source)+")";
+  }
+  // Normalize once to the full catalog: radius is exactly proportional to D.
+  const sizeRadius=(r)=>{
+    const D=diameter(r);
+    return D==null||!Number.isFinite(D)?null:28*D/maxDiameter;
+  };
   function kneeFromPosition(ax,u){
     let l=minKnee[ax],h=maxKnee[ax];
     for(let j=0;j<22;j++){
@@ -194,15 +233,16 @@
   }
   function resetZoom(){views[state.plot]=full();tip.hidden=true;renderPlot();}
   function fitRatio(){
-    const candidates=shown.filter(r=>r.a!=null&&r[state.plot]!=null);
+    const xf=xField(),yf=yField();
+    const candidates=shown.filter(r=>r[xf]!=null&&r[yf]!=null);
     if(!state.ratio){resetZoom();return;}
     if(!candidates.length){
       const g=guideGrid.find(g=>g.id===state.ratio);
-      if(g){const x=ap(g.a);setView(x-.085,x+.085,0,1);renderPlot();}
+      if(g&&!isQx()){const x=ap(g.a);setView(x-.085,x+.085,0,1);renderPlot();}
       else resetZoom();
       return;
     }
-    const us=candidates.map(r=>ap(r.a)),vs=candidates.map(r=>yp(r[state.plot]));
+    const us=candidates.map(r=>xp(r[xf])),vs=candidates.map(r=>yp(r[yf]));
     const x0=Math.min(...us),x1=Math.max(...us),y0=Math.min(...vs),y1=Math.max(...vs);
     const hx=Math.max(.0375,(x1-x0)*.65+.004),hy=Math.max(.11,(y1-y0)*.63+.004);
     setView((x0+x1)/2-hx,(x0+x1)/2+hx,(y0+y1)/2-hy,(y0+y1)/2+hy);renderPlot();
@@ -218,7 +258,7 @@
   }
   function positionKnee(btn,ax,p,b){
     const k=ax==="a"?state.ka:state.ki;
-    const enabled=ax==="a"||state.plot==="i";
+    const enabled=ax==="a"?!isQx():yField()==="i";
     p=ax==="a"?clamp(p,b.l,b.r):clamp(p,b.t,b.b);
     btn.hidden=!enabled;
     btn.style.left=(ax==="a"?p:b.l)+"px";
@@ -234,10 +274,10 @@
     if(next===state[key])return;
     const old=Object.fromEntries(Object.entries(views).map(([name,v])=>[name,{x0:ai(v.x0),x1:ai(v.x1),y0:ii(v.y0),y1:ii(v.y1)}]));
     state[key]=next;
-    for(const name of ["q","i"]){
+    for(const name of ["q","i","qi"]){
       const v=views[name], o=old[name];
-      if(ax==="a"){const a=v.x0===0?0:ap(o.x0),z=v.x1===1?1:ap(o.x1);v.x0=clamp(a,0,1);v.x1=clamp(z,0,1);}
-      else if(name==="i"){v.y0=v.y0===0?0:clamp(ip(o.y0),0,1);v.y1=v.y1===1?1:clamp(ip(o.y1),0,1);}
+      if(ax==="a"&&name!=="qi"){const a=v.x0===0?0:ap(o.x0),z=v.x1===1?1:ap(o.x1);v.x0=clamp(a,0,1);v.x1=clamp(z,0,1);}
+      else if(ax==="i"&&name!=="q"){v.y0=v.y0===0?0:clamp(ip(o.y0),0,1);v.y1=v.y1===1?1:clamp(ip(o.y1),0,1);}
     }
     tip.hidden=true;renderPlot();
   }
@@ -300,7 +340,7 @@
     }
     ratio.value=id;
     update();
-    if(g&&id&&!shown.length){
+    if(g&&id&&!shown.length&&!isQx()){
       const center=ap(g.a);
       setView(center-.085,center+.085,0,1);renderPlot();
       guideStatus.textContent=id+" nominal guide: "+g.a.toFixed(2)+" AU. "+
@@ -316,13 +356,14 @@
     const ctx=canvas.getContext("2d");
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
-    const isQ=state.plot==="q",narrow=w<560;
-    const b={l:narrow?47:60,t:narrow&&state.ka===minKnee.a?79:59,r:w-13,b:h-57};
+    const isQ=state.plot==="q",qOnX=isQx(),xf=xField(),yf=yField(),narrow=w<560;
+    const b={l:narrow?47:60,t:qOnX?16:narrow&&state.ka===minKnee.a?79:59,r:w-13,b:h-57};
     const pw=b.r-b.l,ph=b.b-b.t,v=views[state.plot],dx=v.x1-v.x0,dy=v.y1-v.y0;
     bounds={...b,pw,ph};
-    const x=(a)=>b.l+pw*(ap(a)-v.x0)/dx;
+    const x=(a)=>b.l+pw*(xp(a)-v.x0)/dx;
     const y=(a)=>b.b-ph*(yp(a)-v.y0)/dy;
-    const a0=v.x0===0?domain.a[0]:ai(v.x0),a1=v.x1===1?domain.a[1]:ai(v.x1),y0=yi(v.y0),y1=yi(v.y1);
+    const [axisLo,axisHi]=domain[xf];
+    const a0=v.x0===0?axisLo:xi(v.x0),a1=v.x1===1?axisHi:xi(v.x1),y0=yi(v.y0),y1=yi(v.y1);
     canvas.dataset.view=[a0,a1,y0,y1].map(v=>v.toFixed(5)).join(",");
     const style=getComputedStyle(tool);
     const theme=(n,f)=>style.getPropertyValue(n).trim()||f;
@@ -356,19 +397,19 @@
       if(!isQ&&state.ki>0&&state.ki<180&&Math.abs(q-y(state.ki))<10)continue;
       seg(b.l,q,b.r,q,line);ctx.fillStyle=text;ctx.fillText(String(t),b.l-8,q);prev=q;
     }
-    const aHybrid=state.ka>minKnee.a&&state.ka<maxKnee.a;
+    const aHybrid=!qOnX&&state.ka>minKnee.a&&state.ka<maxKnee.a;
     const iHybrid=state.ki>0&&state.ki<180;
-    const roundLinear=compactTicks(a0,Math.min(a1,state.ka),narrow?4:7);
+    const roundLinear=compactTicks(a0,qOnX?a1:Math.min(a1,state.ka),narrow?4:7);
     const logTicks=[];
-    for(let exp=Math.floor(Math.log10(Math.max(a0,state.ka)));10**exp<=a1;exp++)
+    for(let exp=Math.floor(Math.log10(Math.max(a0,state.ka)));!qOnX&&10**exp<=a1;exp++)
       for(const m of [1,2,3,5,7])if(m*10**exp>=Math.max(a0,state.ka)&&m*10**exp<=a1)logTicks.push(m*10**exp);
     const aBreak=x(state.ka),iBreak=y(state.ki);
-    const xticks=[...new Set([a0===domain.a[0]?a0:null,...roundLinear,...logTicks,a1===domain.a[1]?a1:null].filter(v=>v!=null))].sort((a,z)=>a-z);
+    const xticks=[...new Set([a0===axisLo?a0:null,...roundLinear,...logTicks,a1===axisHi?a1:null].filter(v=>v!=null))].sort((a,z)=>a-z);
     prev=-Infinity;
     for(const t of xticks){
       const q=x(t);
       if(q<b.l-1||q>b.r+1||q-prev<(narrow?27:32)||aHybrid&&Math.abs(q-aBreak)<13)continue;
-      if(t!==domain.a[1]&&a1===domain.a[1]&&q>b.r-(narrow?38:52))continue;
+      if(t!==axisHi&&a1===axisHi&&q>b.r-(narrow?38:52))continue;
       seg(q,b.t,q,b.b,line);
       ctx.textAlign=q<b.l+10?"left":q>b.r-18?"right":"center";ctx.textBaseline="top";ctx.fillStyle=text;
       ctx.fillText(narrow&&t>=1000?String(t/1000)+"k":String(t),q,b.b+14);prev=q;
@@ -379,8 +420,8 @@
     const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>state.query.test(r)):shown;
     const packed=[];
     for(const r of contenders){
-      const value=r[state.plot];if(r.a==null||value==null)continue;
-      const px=x(r.a),py=y(value);if(px<b.l||px>b.r||py<b.t||py>b.b)continue;
+      const value=r[yf];if(r[xf]==null||value==null)continue;
+      const px=x(r[xf]),py=y(value);if(px<b.l||px>b.r||py<b.t||py>b.b)continue;
       packed.push({x:px,y:py,r,dim:!matched.has(r.id)});
     }
     const visibleRatios=new Map();
@@ -389,39 +430,49 @@
       const id=r.neptune_resonance_ratio;
       visibleRatios.set(id,(visibleRatios.get(id)||0)+1);
     }
-    const candidates=visibleGuides(x,b,dx,narrow,visibleRatios);
+    const candidates=qOnX?[]:visibleGuides(x,b,dx,narrow,visibleRatios);
     syncGuideLabels(candidates);
     for(const {g,px} of candidates)seg(px,b.t,px,b.b,state.ratio===g.id?colors.Resonant:colors.Resonant+"8c",[3,4]);
     ctx.font=(narrow?"9":"10")+"px system-ui";ctx.fillStyle=text;ctx.textAlign="left";ctx.textBaseline="top";
-    ctx.fillText("NEPTUNE RESONANCES",b.l,4);
+    if(!qOnX)ctx.fillText("NEPTUNE RESONANCES",b.l,4);
     seg(b.l,b.t,b.l,b.b,heavy);seg(b.l,b.b,b.r,b.b,heavy);
     ctx.font="12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=text;
-    ctx.fillText("Semimajor axis a (AU)",b.l+pw/2,h-9);
+    ctx.fillText(qOnX?"Perihelion q (AU)":"Semimajor axis a (AU)",b.l+pw/2,h-9);
     ctx.save();ctx.translate(narrow?10:13,b.t+ph/2);ctx.rotate(-Math.PI/2);
     ctx.fillText(isQ?"Perihelion q (AU)":"Inclination i (°)",0,0);ctx.restore();
     positionKnee(aHandle,"a",aBreak,b);
     positionKnee(iHandle,"i",iBreak,b);
-    $("#tno-plot-hint").textContent=(aHybrid?"a: linear to "+state.ka+" AU, then log":state.ka===minKnee.a?"a: logarithmic":"a: linear")+(isQ?"":iHybrid?" • i: compressed above "+state.ki+"°":" • i: uniform");
+    guideLayer.hidden=qOnX;guideStatus.hidden=qOnX;
+    $("#tno-plot-hint").textContent=(qOnX?"q: linear":aHybrid?"a: linear to "+state.ka+" AU, then log":state.ka===minKnee.a?"a: logarithmic":"a: linear")+(isQ?"":iHybrid?" • i: compressed above "+state.ki+"°":" • i: uniform");
     points=[];
     ctx.save();ctx.beginPath();ctx.rect(b.l,b.t,pw,ph);ctx.clip();
     for(const dark of [true,false])for(const p of packed){
       if(p.dim!==dark)continue;
       const {r,x:px,y:py}=p;points.push(p);
-      const radius=r.sednoid?4.4:shown.length<30&&!dark?3.7:r.dynamical_class==="Inner Oort Cloud"?3.5:2.1;
-      ctx.fillStyle=r.sednoid?theme("--tno-sednoid","#A26913"):colors[classGroup(r.dynamical_class)]||colors[""];
-      ctx.globalAlpha=dark?.11:r.sednoid?1:shown.length<30?.94:.74;
+      const radius=state.scaleH?sizeRadius(r):r.sednoid?4.4:shown.length<30&&!dark?3.7:r.dynamical_class==="Inner Oort Cloud"?3.5:2.1;
+      const color=colors[classGroup(r.dynamical_class)]||colors[""];
+      p.radius=radius??0;
+      if(radius==null)continue;
+      ctx.globalAlpha=dark?.11:state.scaleH?.88:r.sednoid?1:shown.length<30?.94:.74;
       ctx.beginPath();
-      if(r.sednoid){
-        ctx.moveTo(px,py-radius);ctx.lineTo(px+radius,py);ctx.lineTo(px,py+radius);ctx.lineTo(px-radius,py);ctx.closePath();
-      }else ctx.arc(px,py,radius,0,2*Math.PI);
-      ctx.fill();ctx.globalAlpha=1;
+      if(state.scaleH){
+        ctx.strokeStyle=color;ctx.lineWidth=.075*radius;ctx.arc(px,py,radius,0,2*Math.PI);ctx.stroke();
+      }else{
+        ctx.fillStyle=r.sednoid?theme("--tno-sednoid","#A26913"):color;
+        if(r.sednoid){
+          ctx.moveTo(px,py-radius);ctx.lineTo(px+radius,py);ctx.lineTo(px,py+radius);ctx.lineTo(px-radius,py);ctx.closePath();
+        }else ctx.arc(px,py,radius,0,2*Math.PI);
+        ctx.fill();
+      }
+      ctx.globalAlpha=1;
     }
     let crossCount=0;
     for(const p of packed){
       const active=p.r.id===state.selected;
       ctx.globalAlpha=p.dim?.11:1;
       if(p.r.unstable){
-        const px=p.x+(p.x>b.r-11?-6:6),py=p.y+(p.y<b.t+11?6:-6);
+        const offset=state.scaleH?Math.max(6,p.radius+3):6;
+        const px=p.x+(p.x>b.r-offset-5?-offset:offset),py=p.y+(p.y<b.t+offset+5?offset:-offset);
         const d=3;
         ctx.lineWidth=1.75;ctx.strokeStyle=colors[classGroup(p.r.dynamical_class)]||colors[""];ctx.beginPath();
         ctx.moveTo(px-d,py-d);ctx.lineTo(px+d,py+d);
@@ -436,6 +487,7 @@
       }
       ctx.globalAlpha=1;
     }
+    canvas.dataset.markerMode=state.scaleH?"H-outline":"standard";
     canvas.dataset.instabilityMarks=String(crossCount);
     canvas.dataset.visiblePoints=String(packed.length);
     canvas.dataset.dimmedPoints=String(packed.filter(r=>r.dim).length);
@@ -461,16 +513,17 @@
   cls.addEventListener("change",()=>{
     const oldRatio=state.ratio;
     state.cls=cls.value;state.ratio="";ratio.querySelector("[data-empty-guide]")?.remove();ratio.value="";ratioWrap.hidden=state.cls!=="Resonant";guideStatus.textContent="";
-    if(oldRatio){views.q=full();views.i=full();}
+    if(oldRatio){views.q=full();views.i=full();views.qi=full();}
     update();
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
+  sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;sizeHint.hidden=!state.scaleH;tip.hidden=true;renderStatus();renderLegend();renderPlot();});
   selection.addEventListener("click",ev=>{if(ev.target.closest("[data-clear]")){state.selected=null;renderStatus();renderPlot();}});
   tool.querySelectorAll("[data-plot]").forEach(btn=>btn.addEventListener("click",()=>{
     state.plot=btn.dataset.plot;
     tool.querySelectorAll("[data-plot]").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
 
-    canvas.setAttribute("aria-label",state.plot==="q"?"Scatter plot of nominal barycentric perihelion against semimajor axis":"Scatter plot of nominal barycentric inclination against semimajor axis");
+    canvas.setAttribute("aria-label",state.plot==="q"?"Scatter plot of nominal barycentric perihelion against semimajor axis":isQx()?"Scatter plot of nominal barycentric inclination against perihelion":"Scatter plot of nominal barycentric inclination against semimajor axis");
     tip.hidden=true;if(state.ratio&&views[state.plot].x0===0&&views[state.plot].x1===1)fitRatio();else renderPlot();
   }));
   function relative(ev){
@@ -491,7 +544,7 @@
     const r=p.r;
     tip.innerHTML="<strong>"+esc(r.display_name)+"</strong><span>"+esc(displayClass(r.dynamical_class))+
       (r.neptune_resonance_ratio?" "+esc(r.neptune_resonance_ratio):"")+(r.sednoid?" · Sednoid":"")+(r.unstable?" · Strict instability":"")+"</span>"+
-      (pooled(r)?"<span>"+pooled(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span>";
+      (pooled(r)?"<span>"+pooled(r)+"</span>":"")+"<span>"+orbitSummary(r)+"</span><span>"+hSummary(r)+"</span>"+(state.scaleH?"<span>"+sizeDetails(r)+"</span>":"");
     tip.hidden=false;tip.style.transform="translate("+Math.max(0,Math.min(p.x+11,canvas.clientWidth-tip.offsetWidth-4))+"px,"+Math.max(0,p.y-tip.offsetHeight-9)+"px)";
   }
   canvas.addEventListener("wheel",ev=>{
@@ -570,8 +623,13 @@
   new ResizeObserver(()=>renderPlot()).observe(canvas);
   new MutationObserver(()=>renderPlot()).observe(document.documentElement,{attributes:true,attributeFilter:["class","data-theme"]});
   const read=(uri)=>fetch(uri).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.text();});
-  Promise.all([read(tool.dataset.src),read(tool.dataset.names)]).then(([s,names])=>{
-    data=parseCsv(s,names);
+  const readAlbedos=read(tool.dataset.albedos).then(text=>albedoIndex(JSON.parse(text))).catch(e=>{
+    sizeHint.textContent="Published albedo references could not load. Sizes here use 10% albedo; objects without H have no size circle.";
+    console.warn(e);return new Map();
+  });
+  Promise.all([read(tool.dataset.src),read(tool.dataset.names),readAlbedos]).then(([s,names,albedos])=>{
+    data=parseCsv(s,names,albedos);
+    maxDiameter=Math.max(1,...data.map(diameter).filter(Number.isFinite));
     domain={a:[Math.min(25,...data.filter(r=>r.a!=null).map(r=>Math.floor(r.a))),Math.max(3000,...data.filter(r=>r.a!=null).map(r=>Math.ceil(r.a/100)*100))],
       q:[0,Math.max(90,...data.filter(r=>r.q!=null).map(r=>Math.ceil(r.q/10)*10))]};
     const present=[...new Set(data.map(r=>classGroup(r.dynamical_class)))].sort();
