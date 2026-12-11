@@ -173,7 +173,7 @@
     const groups=[...new Set(data.map(r=>classGroup(r.dynamical_class)))];
     legend.innerHTML=groups.map(k=>'<span class="tno-legend-item"><i class="tno-swatch'+(state.scaleH?' hollow':'')+'" style="--dot-color:'+ (colors[k]||colors[""])+'"></i>'+esc(k?displayClass(k):"No class assigned")+'</span>').join("")+
       (!state.scaleH&&data.some(r=>r.sednoid)?'<span class="tno-legend-item"><i class="tno-swatch diamond" style="--dot-color:var(--tno-sednoid)"></i>Sednoid</span>':'')+
-      '<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>';
+      (!state.scaleH?'<span class="tno-legend-item"><span aria-hidden="true" class="tno-cross-key">×</span>&lt;10 Myr Unstable</span>':"");
   }
 
   const clamp=(v,l,h)=>Math.max(l,Math.min(h,v));
@@ -511,7 +511,7 @@
     for(const p of packed){
       const active=p.r.id===state.selected;
       ctx.globalAlpha=p.dim?.11:1;
-      if(p.r.unstable){
+      if(p.r.unstable&&!state.scaleH){
         const offset=state.scaleH?Math.max(6,p.radius+3):6;
         const px=p.x+(p.x>b.r-offset-5?-offset:offset),py=p.y+(p.y<b.t+offset+5?offset:-offset);
         const d=3;
