@@ -4,7 +4,7 @@
   const tool=document.getElementById("tno-dynamics-tool");
   if(!tool) return;
   const $=(s)=>tool.querySelector(s);
-  const queryError=$("#tno-query-error"), input=$("#tno-query"), cls=$("#tno-class"), strict=$("#tno-unstable");
+  const queryError=$("#tno-query-error"), input=$("#tno-query"), cls=$("#tno-class");
   const count=$("#tno-count");
   const guideLayer=$("#tno-guides"), guideStatus=$("#tno-guide-status"), ratio=$("#tno-ratio"),ratioWrap=$("#tno-ratio-wrap"),aHandle=$("#tno-knee-a"),iHandle=$("#tno-knee-i");
   const canvas=$("#tno-plot"), tip=$("#tno-tip"), legend=$("#tno-legend"), selection=$("#tno-selection");
@@ -21,7 +21,7 @@
   function guideEntry(p,q,a=30.07*(p/q)**(2/3)){
     return {p,q,a,id:p+":"+q};
   }
-  const state={q:"",query:null,cls:"",ratio:"",strict:false,ka:100,ki:60,plot:"q",selected:null};
+  const state={q:"",query:null,cls:"",ratio:"",ka:100,ki:60,plot:"q",selected:null};
   const nf=new Intl.NumberFormat("en-US");
   const classGroup=(s)=>["Main Classical","Inner Classical","Outer Classical"].includes(s)?"Classical":s==="Cometary Dynamics"?"Comet":s==="Scattering Disk"?"Scattering":s;
   const displayClass=(s)=>classGroup(s)||"—";
@@ -129,7 +129,7 @@
     queryError.textContent=state.query.message;
     input.setAttribute("aria-invalid",String(Boolean(state.query.message)));
     shown=data.filter(r=>(!state.cls||(state.cls==="__none__"?!r.dynamical_class:state.cls===classGroup(r.dynamical_class)))&&
-      (!state.ratio||r.neptune_resonance_ratio===state.ratio)&&(!state.strict||r.unstable)&&state.query.test(r));
+      (!state.ratio||r.neptune_resonance_ratio===state.ratio)&&state.query.test(r));
     if(state.selected!=null&&!shown.some(r=>r.id===state.selected))state.selected=null;
   }
 
@@ -376,7 +376,7 @@
     if(aHybrid&&aBreak>=b.l&&aBreak<=b.r)seg(aBreak,b.t,aBreak,b.b,heavy,[4,3]);
     if(!isQ&&iHybrid&&iBreak>=b.t&&iBreak<=b.b)seg(b.l,iBreak,b.r,iBreak,heavy,[4,3]);
     const matched=new Set(shown.map(r=>r.id));
-    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>(!state.strict||r.unstable)&&state.query.test(r)):shown;
+    const contenders=state.cls&&state.query&&!state.query.hard?data.filter(r=>state.query.test(r)):shown;
     const packed=[];
     for(const r of contenders){
       const value=r[state.plot];if(r.a==null||value==null)continue;
@@ -465,7 +465,6 @@
     update();
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
-  strict.addEventListener("change",()=>{state.strict=strict.checked;update();});
   selection.addEventListener("click",ev=>{if(ev.target.closest("[data-clear]")){state.selected=null;renderStatus();renderPlot();}});
   tool.querySelectorAll("[data-plot]").forEach(btn=>btn.addEventListener("click",()=>{
     state.plot=btn.dataset.plot;

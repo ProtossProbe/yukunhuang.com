@@ -29,7 +29,6 @@ wide: true
     <label class="tno-select">Class <select id="tno-class"><option value="">All classes</option></select></label>
     <label class="tno-select" id="tno-ratio-wrap" hidden>Resonance <select id="tno-ratio"><option value="">All ratios</option></select></label>
 
-    <label class="tno-only"><input type="checkbox" id="tno-unstable"> Unstable only</label>
   </div>
   <p id="tno-query-help" class="tno-query-help">Search a name or exact ratio (<code>3:2</code>), or enter orbital cuts such as <code>a &gt; 200</code> and <code>100 &lt; a &lt; 200</code>. Combine conditions with commas: <code>50 &lt; a &lt; 80, 40 &lt; q &lt; 50, 50 &lt; i &lt; 60</code>. Use AU for a and q, degrees for i.</p>
   <p id="tno-query-error" class="tno-query-error" aria-live="polite"></p>
