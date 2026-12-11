@@ -53,7 +53,7 @@ wide: true
       </div>
     </div>
 
-    <p class="tno-size-note" id="tno-size-note" hidden>Name labels prioritize seven highlighted objects and officially named minor planets. Other objects need H ≤ 4.5. Circle radius scales with estimated diameter, without clipping; uses published albedo when available, or 10% otherwise.</p>
+    <span class="sr-only" id="tno-size-note">Name labels prioritize seven highlighted objects and officially named minor planets. Other objects need H ≤ 4.5. Circle radius scales with estimated diameter, without clipping; uses published albedo when available, or 10% otherwise.</span>
     <div class="tno-plot-wrap">
       <canvas id="tno-plot" role="img" aria-label="Scatter plot of nominal barycentric perihelion against semimajor axis"></canvas>
       <button type="button" class="tno-knee tno-knee-a" id="tno-knee-a" role="slider" aria-label="Semimajor-axis linear to logarithmic breakpoint" aria-orientation="horizontal" aria-valuemin="25" aria-valuemax="3000" aria-valuenow="100" title="Drag to move the semimajor-axis break" hidden></button>

@@ -509,8 +509,6 @@
     const candidates=qOnX?[]:visibleGuides(x,b,dx,narrow,visibleRatios);
     syncGuideLabels(candidates);
     for(const {g,px} of candidates)seg(px,b.t,px,b.b,state.ratio===g.id?colors.Resonant:colors.Resonant+"8c",[3,4]);
-    ctx.font=(narrow?"9":"10")+"px system-ui";ctx.fillStyle=text;ctx.textAlign="left";ctx.textBaseline="top";
-    if(!qOnX)ctx.fillText("NEPTUNE RESONANCES",b.l,4);
     seg(b.l,b.t,b.l,b.b,heavy);seg(b.l,b.b,b.r,b.b,heavy);
     ctx.font="12px system-ui";ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillStyle=text;
     ctx.fillText(qOnX?"Perihelion q (au)":"Semimajor axis a (au)",b.l+pw/2,h-9);
@@ -616,7 +614,7 @@
     ev.preventDefault();buttons[next].focus();
   });
   ratio.addEventListener("change",()=>chooseRatio(ratio.value));
-  sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;sizeHint.hidden=!state.scaleH;renderLegend();update();});
+  sizeToggle.addEventListener("change",()=>{state.scaleH=sizeToggle.checked;renderLegend();update();});
   selection.addEventListener("click",ev=>{if(ev.target.closest("[data-clear]")){state.selected=null;renderStatus();renderPlot();}});
   tool.querySelectorAll("[data-plot]").forEach(btn=>btn.addEventListener("click",()=>{
     state.plot=btn.dataset.plot;
